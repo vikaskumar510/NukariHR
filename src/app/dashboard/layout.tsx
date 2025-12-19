@@ -13,8 +13,33 @@ import { Header } from '@/components/layout/header';
 import { Button } from '@/components/ui/button';
 import { LogOut, Settings } from 'lucide-react';
 import Link from 'next/link';
+import { useAuth, useUser } from '@/firebase';
+import { signOut } from 'firebase/auth';
+import { useRouter } from 'next/navigation';
+import { useEffect } from 'react';
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
+  const router = useRouter();
+  const auth = useAuth();
+  const { user, isUserLoading } = useUser();
+
+  useEffect(() => {
+    if (!isUserLoading && !user) {
+      router.push('/login');
+    }
+  }, [user, isUserLoading, router]);
+
+  const handleSignOut = async () => {
+    if (auth) {
+      await signOut(auth);
+      router.push('/login');
+    }
+  };
+  
+  if (isUserLoading || !user) {
+    return <div className="flex h-screen items-center justify-center">Loading...</div>;
+  }
+
   return (
     <SidebarProvider>
       <Sidebar collapsible="icon" className="border-r">
@@ -51,7 +76,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             <Settings className="size-4" />
             <span className="group-data-[collapsible=icon]:hidden">Settings</span>
           </Button>
-          <Button variant="ghost" className="w-full justify-start gap-2">
+          <Button variant="ghost" className="w-full justify-start gap-2" onClick={handleSignOut}>
             <LogOut className="size-4" />
             <span className="group-data-[collapsible=icon]:hidden">Log out</span>
           </Button>
