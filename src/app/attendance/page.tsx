@@ -19,7 +19,7 @@ import {
 } from '@/components/ui/select';
 import { Calendar } from '@/components/ui/calendar';
 import { Badge } from '@/components/ui/badge';
-import { format, getDay, isSameDay } from 'date-fns';
+import { format, getDay, isSameDay, isValid } from 'date-fns';
 
 type UserRole = 'employee' | 'manager' | 'hr';
 
@@ -69,6 +69,10 @@ export default function AttendancePage() {
   };
   
   const DayWithStatus = ({ date }: { date: Date }) => {
+    if (!isValid(date)) {
+      return null;
+    }
+    
     const status = getStatusForDay(date);
     const dayOfWeek = getDay(date);
 
