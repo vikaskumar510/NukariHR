@@ -275,7 +275,72 @@ export default function LandingPage() {
             </div>
           </div>
         </section>
+
+        <section className="w-full py-20 md:py-32 bg-gradient-to-r from-blue-600 to-purple-600 text-white">
+          <div className="container px-4 md:px-6 text-center">
+            <h2 className="text-3xl font-bold tracking-tighter sm:text-4xl md:text-5xl">Ready to transform your HR?</h2>
+            <p className="mx-auto max-w-[700px] text-purple-100 md:text-xl/relaxed lg:text-base/relaxed xl:text-xl/relaxed mt-4">
+              Join thousands of companies already using NukariHR to streamline their HR operations
+            </p>
+            <div className="flex justify-center gap-4 mt-8">
+              <Link href="/dashboard">
+                <Button size="lg" className="bg-white text-blue-600 hover:bg-gray-100 shadow-lg">
+                  Start Free Trial <ArrowRight className="ml-2 h-5 w-5" />
+                </Button>
+              </Link>
+              <Link href="#">
+                 <Button size="lg" variant="outline" className="text-white border-white hover:bg-white/20">
+                    Contact Sales
+                 </Button>
+              </Link>
+            </div>
+          </div>
+        </section>
+
       </main>
+
+       <footer className="bg-gray-900 text-white">
+        <div className="container mx-auto py-12 px-4 md:px-6">
+          <div className="grid grid-cols-2 md:grid-cols-5 gap-8">
+            <div className="col-span-2 md:col-span-1">
+              <Link href="#" className="flex items-center gap-2 mb-4" prefetch={false}>
+                <Users className="h-8 w-8" />
+                <span className="text-xl font-bold">NukariHR</span>
+              </Link>
+              <p className="text-gray-400 text-sm">Modern HR management for modern teams</p>
+            </div>
+            <div>
+              <h3 className="font-semibold mb-4 tracking-wider">Product</h3>
+              <ul className="space-y-3">
+                <li><Link href="#features" className="text-gray-400 hover:text-white" prefetch={false}>Features</Link></li>
+                <li><Link href="#pricing" className="text-gray-400 hover:text-white" prefetch={false}>Pricing</Link></li>
+                <li><Link href="#" className="text-gray-400 hover:text-white" prefetch={false}>Integrations</Link></li>
+                <li><Link href="#" className="text-gray-400 hover:text-white" prefetch={false}>API</Link></li>
+              </ul>
+            </div>
+            <div>
+              <h3 className="font-semibold mb-4 tracking-wider">Company</h3>
+              <ul className="space-y-3">
+                <li><Link href="#" className="text-gray-400 hover:text-white" prefetch={false}>About</Link></li>
+                <li><Link href="#" className="text-gray-400 hover:text-white" prefetch={false}>Blog</Link></li>
+                <li><Link href="#" className="text-gray-400 hover:text-white" prefetch={false}>Careers</Link></li>
+                <li><Link href="#" className="text-gray-400 hover:text-white" prefetch={false}>Contact</Link></li>
+              </ul>
+            </div>
+            <div>
+              <h3 className="font-semibold mb-4 tracking-wider">Legal</h3>
+              <ul className="space-y-3">
+                <li><Link href="#" className="text-gray-400 hover:text-white" prefetch={false}>Privacy</Link></li>
+                <li><Link href="#" className="text-gray-400 hover:text-white" prefetch={false}>Terms</Link></li>
+                <li><Link href="#" className="text-gray-400 hover:text-white" prefetch={false}>Security</Link></li>
+              </ul>
+            </div>
+          </div>
+          <div className="mt-8 pt-8 border-t border-gray-800 text-center text-gray-500 text-sm">
+            <p>&copy; 2024 NukariHR. All rights reserved.</p>
+          </div>
+        </div>
+      </footer>
     </div>
   )
 }

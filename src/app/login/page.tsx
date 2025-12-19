@@ -20,6 +20,7 @@ import {
 } from 'firebase/auth';
 import { useRouter } from 'next/navigation';
 import { Users } from 'lucide-react';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 export default function LoginPage() {
   const [email, setEmail] = useState('');
@@ -35,24 +36,18 @@ export default function LoginPage() {
     }
   }, [user, isUserLoading, router]);
 
-  const handleSignIn = async () => {
+  const handleAuthAction = async (action: 'signIn' | 'signUp') => {
     setError(null);
     if (!auth) return;
     try {
-      await signInWithEmailAndPassword(auth, email, password);
+      if (action === 'signIn') {
+        await signInWithEmailAndPassword(auth, email, password);
+      } else {
+        await createUserWithEmailAndPassword(auth, email, password);
+      }
       router.push('/dashboard');
     } catch (e: any) {
-      // Handle sign-in errors, including user not found by creating a new user
-      if (e.code === 'auth/user-not-found') {
-        try {
-          await createUserWithEmailAndPassword(auth, email, password);
-          router.push('/dashboard');
-        } catch (createError: any) {
-          setError(createError.message);
-        }
-      } else {
-        setError(e.message);
-      }
+      setError(e.message);
     }
   };
 
@@ -79,51 +74,96 @@ export default function LoginPage() {
         </Link>
       </div>
       <Card className="w-full max-w-sm">
-        <CardHeader>
-          <CardTitle className="text-2xl">Login</CardTitle>
-          <CardDescription>
-            Enter your email below to login to your account. <br />
-            (Use <strong>test@test.com</strong> / <strong>password</strong>)
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="grid gap-4">
-          <div className="grid gap-2">
-            <Label htmlFor="email">Email</Label>
-            <Input
-              id="email"
-              type="email"
-              placeholder="m@example.com"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-            />
-          </div>
-          <div className="grid gap-2">
-            <div className="flex items-center">
-              <Label htmlFor="password">Password</Label>
-              <Link
-                href="#"
-                className="ml-auto inline-block text-sm underline"
-              >
-                Forgot your password?
-              </Link>
-            </div>
-            <Input
-              id="password"
-              type="password"
-              required
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
-          </div>
-          {error && <p className="text-sm text-destructive">{error}</p>}
-        </CardContent>
-        <CardFooter className="flex flex-col">
-          <Button onClick={handleSignIn} className="w-full">
-            Sign in
-          </Button>
-          <p className="mt-4 text-xs text-center text-gray-500">
-            By signing in, you agree to our{' '}
+        <Tabs defaultValue="signin" className="w-full">
+          <TabsList className="grid w-full grid-cols-2">
+            <TabsTrigger value="signin">Sign In</TabsTrigger>
+            <TabsTrigger value="signup">Sign Up</TabsTrigger>
+          </TabsList>
+          <TabsContent value="signin">
+            <CardHeader>
+              <CardTitle className="text-2xl">Login</CardTitle>
+              <CardDescription>
+                Enter your email below to login to your account.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="grid gap-4">
+              <div className="grid gap-2">
+                <Label htmlFor="email-signin">Email</Label>
+                <Input
+                  id="email-signin"
+                  type="email"
+                  placeholder="m@example.com"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                />
+              </div>
+              <div className="grid gap-2">
+                <div className="flex items-center">
+                  <Label htmlFor="password-signin">Password</Label>
+                  <Link
+                    href="#"
+                    className="ml-auto inline-block text-sm underline"
+                  >
+                    Forgot your password?
+                  </Link>
+                </div>
+                <Input
+                  id="password-signin"
+                  type="password"
+                  required
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                />
+              </div>
+              {error && <p className="text-sm text-destructive">{error}</p>}
+            </CardContent>
+            <CardFooter>
+              <Button onClick={() => handleAuthAction('signIn')} className="w-full">
+                Sign in
+              </Button>
+            </CardFooter>
+          </TabsContent>
+          <TabsContent value="signup">
+            <CardHeader>
+              <CardTitle className="text-2xl">Sign Up</CardTitle>
+              <CardDescription>
+                Create an account to get started with NukariHR.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="grid gap-4">
+              <div className="grid gap-2">
+                <Label htmlFor="email-signup">Email</Label>
+                <Input
+                  id="email-signup"
+                  type="email"
+                  placeholder="m@example.com"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                />
+              </div>
+              <div className="grid gap-2">
+                <Label htmlFor="password-signup">Password</Label>
+                <Input
+                  id="password-signup"
+                  type="password"
+                  required
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                />
+              </div>
+               {error && <p className="text-sm text-destructive">{error}</p>}
+            </CardContent>
+            <CardFooter>
+              <Button onClick={() => handleAuthAction('signUp')} className="w-full">
+                Create Account
+              </Button>
+            </CardFooter>
+          </TabsContent>
+        </Tabs>
+         <div className="px-6 pb-6 text-center text-xs text-gray-500">
+            By signing in or creating an account, you agree to our{' '}
             <Link href="#" className="underline">
               Terms of Service
             </Link>{' '}
@@ -132,8 +172,7 @@ export default function LoginPage() {
               Privacy Policy
             </Link>
             .
-          </p>
-        </CardFooter>
+          </div>
       </Card>
     </div>
   );
