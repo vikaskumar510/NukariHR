@@ -28,6 +28,14 @@ export type OnboardingTask = {
   completed: boolean;
 };
 
+export type Document = {
+  id: string;
+  employeeId: string;
+  name: string;
+  category: 'HR' | 'Payroll' | 'Legal';
+  uploadDate: string;
+}
+
 export const employees: Employee[] = [
   {
     id: '1',
@@ -202,3 +210,11 @@ export const onboardingTasks = {
     { id: 't5', title: 'Complete sales training module', completed: false },
   ],
 } as Record<string, OnboardingTask[]>;
+
+export const documents: Document[] = [
+    { id: 'doc1', employeeId: '1', name: 'Employment Agreement', category: 'Legal', uploadDate: '2023-01-15'},
+    { id: 'doc2', employeeId: '1', name: 'W-4 (2023)', category: 'Payroll', uploadDate: '2023-01-16'},
+    { id: 'doc3', employeeId: '1', name: 'Employee Handbook Acknowledgement', category: 'HR', uploadDate: '2023-01-16'},
+    { id: 'doc4', employeeId: '2', name: 'Employment Agreement', category: 'Legal', uploadDate: '2022-11-20'},
+    { id: 'doc5', employeeId: '2', name: 'W-4 (2022)', category: 'Payroll', uploadDate: '2022-11-21'},
+];

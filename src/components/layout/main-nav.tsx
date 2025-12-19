@@ -12,6 +12,7 @@ import {
   TrendingUp,
   ClipboardList,
   Contact,
+  FileText,
 } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -23,6 +24,7 @@ const navItems = [
   { href: '/performance', label: 'Performance', icon: TrendingUp },
   { href: '/onboarding', label: 'Onboarding', icon: ClipboardList },
   { href: '/contacts', label: 'Contacts', icon: Contact },
+  { href: '/documents', label: 'Documents', icon: FileText },
 ];
 
 export function MainNav() {
