@@ -21,20 +21,12 @@ import {
   ChartConfig,
 } from '@/components/ui/chart';
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from 'recharts';
-import { employees } from '@/lib/data';
+import { employees, Employee } from '@/lib/data';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { TrendingUp } from 'lucide-react';
 import { useUser } from '@/firebase';
 import { useMemo } from 'react';
-
-const chartData = [
-  { rating: '1', count: 2 },
-  { rating: '2', count: 5 },
-  { rating: '3', count: 15 },
-  { rating: '4', count: 25 },
-  { rating: '5', count: 12 },
-];
 
 const chartConfig = {
   count: {
@@ -44,6 +36,24 @@ const chartConfig = {
 } satisfies ChartConfig;
 
 type UserRole = 'employee' | 'manager' | 'hr';
+
+const calculatePerformanceDistribution = (employeeList: Employee[]) => {
+    const distribution = [
+        { rating: '1', count: 0 },
+        { rating: '2', count: 0 },
+        { rating: '3', count: 0 },
+        { rating: '4', count: 0 },
+        { rating: '5', count: 0 },
+    ];
+    employeeList.forEach(emp => {
+        const score = Math.round(emp.performanceScore);
+        if (score >= 1 && score <= 5) {
+            distribution[score - 1].count++;
+        }
+    });
+    return distribution;
+}
+
 
 export default function PerformancePage() {
   const { user, isUserLoading } = useUser();
@@ -83,6 +93,10 @@ export default function PerformancePage() {
     return { currentEmployee: employee, departmentEmployees: depEmployees, allEmployees: allEmps, userRole: role };
   }, [user]);
 
+  const companyChartData = useMemo(() => calculatePerformanceDistribution(employees), []);
+  const departmentChartData = useMemo(() => calculatePerformanceDistribution(departmentEmployees), [departmentEmployees]);
+
+
   if (isUserLoading) {
     return <div className="p-8">Loading performance data...</div>;
   }
@@ -97,7 +111,7 @@ export default function PerformancePage() {
             <TableHead>Last Review</TableHead>
             <TableHead>Next Review</TableHead>
             <TableHead className="text-right">Score</TableHead>
-            {(canStartReview && !isOwn) && <TableHead>Actions</TableHead>}
+            {(canStartReview && !isOwn) && <TableHead className="text-right">Actions</TableHead>}
             </TableRow>
         </TableHeader>
         <TableBody>
@@ -126,7 +140,7 @@ export default function PerformancePage() {
                     : 'N/A'}
                 </TableCell>
                 {(canStartReview && !isOwn) && (
-                <TableCell>
+                <TableCell className="text-right">
                     <Button variant="outline" size="sm">
                     <TrendingUp className="mr-2 h-4 w-4" />
                     Start Review
@@ -137,6 +151,35 @@ export default function PerformancePage() {
             ))}
         </TableBody>
     </Table>
+  );
+
+  const renderPerfDistributionCard = (title: string, description: string, data: any[]) => (
+    <Card>
+        <CardHeader>
+            <CardTitle>{title}</CardTitle>
+            <CardDescription>{description}</CardDescription>
+        </CardHeader>
+        <CardContent>
+            <ChartContainer config={chartConfig} className="min-h-[200px] w-full">
+            <BarChart accessibilityLayer data={data}>
+                <CartesianGrid vertical={false} />
+                <XAxis
+                dataKey="rating"
+                tickLine={false}
+                tickMargin={10}
+                axisLine={false}
+                tickFormatter={(value) => `⭐️ ${value}`}
+                />
+                <YAxis />
+                <ChartTooltip
+                cursor={false}
+                content={<ChartTooltipContent indicator="dot" />}
+                />
+                <Bar dataKey="count" fill="var(--color-count)" radius={4} />
+            </BarChart>
+            </ChartContainer>
+        </CardContent>
+    </Card>
   )
 
   return (
@@ -160,62 +203,41 @@ export default function PerformancePage() {
       }
 
       {userRole === 'manager' && departmentEmployees.length > 0 && (
-         <Card>
-            <CardHeader>
-            <CardTitle>Your Department's Performance</CardTitle>
-            <CardDescription>
-                Manage and track employee performance reviews for your department.
-            </CardDescription>
-            </CardHeader>
-            <CardContent>
-                {renderEmployeeTable(departmentEmployees)}
-            </CardContent>
-        </Card>
+          <div className="grid gap-6 md:grid-cols-5">
+            <div className="md:col-span-2">
+                {renderPerfDistributionCard("Department Performance", "Performance distribution in your department.", departmentChartData)}
+            </div>
+            <Card className="md:col-span-3">
+                <CardHeader>
+                <CardTitle>Department Reviews</CardTitle>
+                <CardDescription>
+                    Manage performance reviews for your department.
+                </CardDescription>
+                </CardHeader>
+                <CardContent>
+                    {renderEmployeeTable(departmentEmployees)}
+                </CardContent>
+            </Card>
+         </div>
       )}
 
       {userRole === 'hr' && (
-        <>
-            <Card>
-            <CardHeader>
-                <CardTitle>Performance Distribution</CardTitle>
-                <CardDescription>
-                Company-wide performance review ratings for the last cycle.
-                </CardDescription>
-            </CardHeader>
-            <CardContent>
-                <ChartContainer config={chartConfig} className="min-h-[200px] w-full">
-                <BarChart accessibilityLayer data={chartData}>
-                    <CartesianGrid vertical={false} />
-                    <XAxis
-                    dataKey="rating"
-                    tickLine={false}
-                    tickMargin={10}
-                    axisLine={false}
-                    tickFormatter={(value) => `⭐️ ${value}`}
-                    />
-                    <YAxis />
-                    <ChartTooltip
-                    cursor={false}
-                    content={<ChartTooltipContent indicator="dot" />}
-                    />
-                    <Bar dataKey="count" fill="var(--color-count)" radius={4} />
-                </BarChart>
-                </ChartContainer>
-            </CardContent>
-            </Card>
-
-            <Card>
+        <div className="grid gap-6 lg:grid-cols-5">
+            <div className="lg:col-span-2">
+                {renderPerfDistributionCard("Company-Wide Performance", "Performance ratings across the entire company.", companyChartData)}
+            </div>
+            <Card className="lg:col-span-3">
                 <CardHeader>
-                <CardTitle>Company-Wide Performance</CardTitle>
+                <CardTitle>All Employee Reviews</CardTitle>
                 <CardDescription>
-                    Manage and track performance reviews for all employees.
+                    Manage and track performance for all employees.
                 </CardDescription>
                 </CardHeader>
                 <CardContent>
                     {renderEmployeeTable(allEmployees)}
                 </CardContent>
             </Card>
-        </>
+        </div>
       )}
     </div>
   );
