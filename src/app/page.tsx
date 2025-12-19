@@ -13,17 +13,26 @@ import {
   TrendingUp,
   User,
   CheckCircle,
+  ChevronRight,
 } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
-import { employees, timeOffRequests } from '@/lib/data';
+import { employees, timeOffRequests, onboardingTasks } from '@/lib/data';
 import Link from 'next/link';
+import { Progress } from '@/components/ui/progress';
 
 export default function Dashboard() {
   const newHires = employees.filter(
     (e) => e.onboardingStatus !== 'Completed'
   );
   const recentRequests = timeOffRequests.slice(0, 3);
+
+  const getOnboardingProgress = (employeeId: string) => {
+    const tasks = onboardingTasks[employeeId] || [];
+    if (tasks.length === 0) return 0;
+    const completedTasks = tasks.filter((t) => t.completed).length;
+    return (completedTasks / tasks.length) * 100;
+  };
 
   return (
     <div className="flex-1 space-y-4 p-4 md:p-8 pt-6">
@@ -93,22 +102,30 @@ export default function Dashboard() {
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-             {newHires.length > 0 ? (newHires.map((employee) => (
-              <div key={employee.id} className="flex items-center space-x-4">
-                <Avatar>
-                  <AvatarImage src={employee.avatarUrl} alt={employee.name} data-ai-hint="person face" />
-                  <AvatarFallback>{employee.name.charAt(0)}</AvatarFallback>
-                </Avatar>
-                <div className="flex-1">
-                  <p className="font-medium">{employee.name}</p>
-                  <p className="text-sm text-muted-foreground">{employee.title}</p>
+             {newHires.length > 0 ? (newHires.map((employee) => {
+              const progress = getOnboardingProgress(employee.id);
+              return (
+              <Link href="/onboarding" key={employee.id}>
+                <div className="flex items-center space-x-4 p-2 rounded-lg hover:bg-accent transition-colors">
+                  <Avatar>
+                    <AvatarImage src={employee.avatarUrl} alt={employee.name} data-ai-hint="person face" />
+                    <AvatarFallback>{employee.name.charAt(0)}</AvatarFallback>
+                  </Avatar>
+                  <div className="flex-1">
+                    <p className="font-medium">{employee.name}</p>
+                    <p className="text-sm text-muted-foreground">{employee.title}</p>
+                  </div>
+                  <div className="w-32">
+                    <div className="flex justify-between text-xs text-muted-foreground mb-1">
+                      <span>Progress</span>
+                      <span>{Math.round(progress)}%</span>
+                    </div>
+                    <Progress value={progress} className="h-2" />
+                  </div>
+                  <ChevronRight className="h-5 w-5 text-muted-foreground" />
                 </div>
-                <Badge variant={employee.onboardingStatus === 'In Progress' ? 'secondary' : 'default'}>{employee.onboardingStatus}</Badge>
-                <Link href="/onboarding">
-                  <Button variant="outline" size="sm">View Progress</Button>
-                </Link>
-              </div>
-            ))) : (
+              </Link>
+            )})) : (
               <div className="flex flex-col items-center justify-center text-center p-8 border-2 border-dashed rounded-lg">
                 <CheckCircle className="w-12 h-12 text-green-500 mb-4" />
                 <p className="font-semibold">All New Hires Onboarded!</p>
