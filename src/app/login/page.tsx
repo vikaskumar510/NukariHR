@@ -171,7 +171,7 @@ export default function LoginPage() {
       // You would then typically create a user document in Firestore with the extra details.
       console.log("User created:", userCredential.user.uid);
       router.push('/dashboard');
-    } catch (e: any) => {
+    } catch (e: any) {
       setError(e.message);
     }
   };
