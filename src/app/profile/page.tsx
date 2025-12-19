@@ -17,13 +17,13 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { User as UserIcon } from 'lucide-react';
-import { useEffect } from 'react';
+import { User as UserIcon, Edit2 } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 
 const profileSchema = z.object({
   displayName: z.string().min(1, 'Display name is required'),
   email: z.string().email('Invalid email address'),
-  photoURL: z.string().url('Invalid URL').optional().or(z.literal('')),
+  photoURL: z.string().optional(),
 });
 
 type ProfileFormData = z.infer<typeof profileSchema>;
@@ -32,11 +32,15 @@ export default function ProfilePage() {
   const { user, isUserLoading } = useUser();
   const auth = useAuth();
   const { toast } = useToast();
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
 
   const {
     control,
     handleSubmit,
     reset,
+    setValue,
+    watch,
     formState: { errors, isSubmitting },
   } = useForm<ProfileFormData>({
     resolver: zodResolver(profileSchema),
@@ -46,6 +50,8 @@ export default function ProfilePage() {
       photoURL: '',
     },
   });
+
+  const photoURL = watch('photoURL');
   
   useEffect(() => {
     if (user) {
@@ -54,6 +60,7 @@ export default function ProfilePage() {
         email: user.email || '',
         photoURL: user.photoURL || '',
       });
+      setAvatarPreview(user.photoURL || '');
     }
   }, [user, reset]);
 
@@ -71,11 +78,8 @@ export default function ProfilePage() {
     try {
       await updateProfile(auth.currentUser, {
         displayName: data.displayName,
-        photoURL: data.photoURL,
+        photoURL: avatarPreview || data.photoURL, // Use preview if available
       });
-
-      // Note: Updating email requires separate verification flow not implemented here.
-      // await updateEmail(auth.currentUser, data.email);
 
       toast({
         title: 'Success',
@@ -87,6 +91,22 @@ export default function ProfilePage() {
         title: 'Error updating profile',
         description: error.message,
       });
+    }
+  };
+
+  const handleAvatarClick = () => {
+    fileInputRef.current?.click();
+  };
+
+  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        setAvatarPreview(e.target?.result as string);
+        setValue('photoURL', e.target?.result as string, { shouldValidate: true });
+      };
+      reader.readAsDataURL(file);
     }
   };
 
@@ -111,28 +131,27 @@ export default function ProfilePage() {
         <CardContent>
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
             <div className="flex items-center space-x-4">
-              <Avatar className="h-20 w-20">
-                <AvatarImage src={user.photoURL || ''} alt={user.displayName || ''} data-ai-hint="person face" />
-                <AvatarFallback>
-                  <UserIcon className="h-10 w-10" />
-                </AvatarFallback>
-              </Avatar>
-              <div className="flex-1 space-y-2">
-                 <Label htmlFor="photoURL">Avatar URL</Label>
-                 <Controller
-                    name="photoURL"
-                    control={control}
-                    render={({ field }) => (
-                      <Input
-                        id="photoURL"
-                        placeholder="https://example.com/avatar.png"
-                        {...field}
-                      />
-                    )}
+              <div className="relative group">
+                <Avatar className="h-20 w-20 cursor-pointer" onClick={handleAvatarClick}>
+                  <AvatarImage src={avatarPreview || ''} alt={user.displayName || ''} data-ai-hint="person face" />
+                  <AvatarFallback>
+                    <UserIcon className="h-10 w-10" />
+                  </AvatarFallback>
+                </Avatar>
+                <div className="absolute inset-0 bg-black/50 flex items-center justify-center rounded-full opacity-0 group-hover:opacity-100 transition-opacity" onClick={handleAvatarClick}>
+                    <Edit2 className="h-6 w-6 text-white" />
+                </div>
+              </div>
+              <div className="flex-1">
+                 <Label>Avatar</Label>
+                 <p className="text-sm text-muted-foreground">Click the image to upload a new avatar.</p>
+                 <input
+                    type="file"
+                    ref={fileInputRef}
+                    onChange={handleFileChange}
+                    accept="image/*"
+                    className="hidden"
                   />
-                  {errors.photoURL && (
-                    <p className="text-sm text-destructive">{errors.photoURL.message}</p>
-                  )}
               </div>
             </div>
             <div className="space-y-2">
