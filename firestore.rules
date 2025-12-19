@@ -1,0 +1,162 @@
+/**
+ * Core Philosophy: This ruleset enforces a strict user-ownership model for a Human
+ * Resources (HR) application. Each employee's data is siloed, meaning an authenticated
+ * user can only access their own profile and related documents (like time off requests
+ * or performance reviews).
+ *
+ * Data Structure: All data is hierarchically organized under the top-level `employees`
+ * collection. An employee's main profile is at `/employees/{employeeId}`, where the
+ * employeeId must match the user's authentication UID. All related data, such as
+ * time off requests, performance reviews, and onboarding tasks, are stored in
+ * subcollections under their specific employee document. This structure naturally
+ * scopes access and simplifies security rules.
+ *
+ * Key Security Decisions:
+ * - Default Deny: All access is denied by default. Rules explicitly grant permissions.
+ * - Authentication Required: No public access is granted; a user must be signed in
+ *   to perform any action.
+ * - No User Listing: It is not possible to list all documents in the `employees`
+ *   collection. This prevents data scraping and protects employee privacy.
+ * - Path-Based Security: Authorization is primarily based on the `{employeeId}`
+ *   wildcard in the document path, ensuring a user can only operate within their
+ *   own data tree.
+ *
+ * Denormalization for Authorization: The data model is already well-structured for
+ * authorization. By nesting user-specific subcollections under `/employees/{employeeId}`,
+ * we can authorize access based on the path without needing costly `get()` calls to
+ * other documents. For example, a rule on a time off request directly uses the
+ * `employeeId` from the path to verify ownership.
+ *
+ * Structural Segregation: Different types of employee-related data (time off, reviews,
+ * tasks) are segregated into their own subcollections. This is a secure and performant
+* pattern that simplifies querying and access control for each data type.
+ */
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Helper Functions
+    
+    /**
+     * Checks if the user is authenticated.
+     */
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    /**
+     * Checks if the authenticated user's UID matches the provided userId.
+     * This is the fundamental check for data ownership.
+     */
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    /**
+     * Checks if a document exists and if the user is the owner.
+     * Used for safe update and delete operations.
+     */
+    function isExistingOwner(userId) {
+      return isOwner(userId) && resource != null;
+    }
+    
+    /**
+     * Validates that the 'id' field of a new Employee profile matches the
+     * document ID, ensuring path and data consistency.
+     */
+    function isCreatingOwnProfile(employeeId) {
+      return request.resource.data.id == employeeId;
+    }
+
+    /**
+     * Ensures the 'id' field of an Employee profile cannot be changed after creation.
+     */
+    function isProfileDataImmutable() {
+      return request.resource.data.id == resource.data.id;
+    }
+
+    /**
+     * Validates that the 'employeeId' field of a new subcollection document
+     * (e.g., TimeOffRequest) matches the parent employee's ID from the path.
+     */
+    function isCreatingOwnSubdocument(employeeId) {
+      return request.resource.data.employeeId == employeeId;
+    }
+
+    /**
+     * Ensures the 'employeeId' field of a subcollection document cannot be changed,
+     * preventing it from being reassigned to another employee.
+     */
+    function isSubdocumentDataImmutable() {
+      return request.resource.data.employeeId == resource.data.employeeId;
+    }
+
+    /**
+     * @description Rules for an employee's main profile document.
+     * @path /employees/{employeeId}
+     * @allow (get) An authenticated user ('user_abc') can read their own profile at `/employees/user_abc`.
+     * @allow (create) A new user ('user_xyz') can create their own profile at `/employees/user_xyz`.
+     * @deny (list) No user can list all documents in the `/employees` collection.
+     * @deny (update) A user ('user_abc') cannot update another user's profile ('user_xyz').
+     * @principle Restricts access to a user's own data tree and prevents enumeration of all users.
+     */
+    match /employees/{employeeId} {
+      allow get: if isOwner(employeeId);
+      allow list: if false;
+      allow create: if isOwner(employeeId) && isCreatingOwnProfile(employeeId);
+      allow update: if isExistingOwner(employeeId) && isProfileDataImmutable();
+      allow delete: if isExistingOwner(employeeId);
+    }
+
+    /**
+     * @description Rules for an employee's time off requests.
+     * @path /employees/{employeeId}/timeOffRequests/{timeOffRequestId}
+     * @allow (list) An authenticated user ('user_abc') can list their own time off requests.
+     * @allow (create) User 'user_abc' can create a new request in their own subcollection.
+     * @deny (get) User 'user_abc' cannot read a time off request belonging to 'user_xyz'.
+     * @deny (update) User 'user_abc' cannot modify a request belonging to 'user_xyz'.
+     * @principle Enforces document ownership based on the parent path's ID.
+     */
+    match /employees/{employeeId}/timeOffRequests/{timeOffRequestId} {
+      allow get: if isOwner(employeeId);
+      allow list: if isOwner(employeeId);
+      allow create: if isOwner(employeeId) && isCreatingOwnSubdocument(employeeId);
+      allow update: if isExistingOwner(employeeId) && isSubdocumentDataImmutable();
+      allow delete: if isExistingOwner(employeeId);
+    }
+
+    /**
+     * @description Rules for an employee's performance reviews.
+     * @path /employees/{employeeId}/performanceReviews/{performanceReviewId}
+     * @allow (list) An authenticated user ('user_abc') can list their own performance reviews.
+     * @allow (create) User 'user_abc' can create a new review document in their own subcollection.
+     * @deny (get) User 'user_abc' cannot read a performance review belonging to 'user_xyz'.
+     * @deny (update) User 'user_abc' cannot modify a review belonging to 'user_xyz'.
+     * @principle Enforces document ownership based on the parent path's ID.
+     */
+    match /employees/{employeeId}/performanceReviews/{performanceReviewId} {
+      allow get: if isOwner(employeeId);
+      allow list: if isOwner(employeeId);
+      allow create: if isOwner(employeeId) && isCreatingOwnSubdocument(employeeId);
+      allow update: if isExistingOwner(employeeId) && isSubdocumentDataImmutable();
+      allow delete: if isExistingOwner(employeeId);
+    }
+
+    /**
+     * @description Rules for an employee's onboarding tasks.
+     * @path /employees/{employeeId}/onboardingTasks/{onboardingTaskId}
+     * @allow (list) An authenticated user ('user_abc') can list their own onboarding tasks.
+     * @allow (create) User 'user_abc' can create a new task in their own subcollection.
+     * @deny (get) User 'user_abc' cannot read an onboarding task belonging to 'user_xyz'.
+     * @deny (update) User 'user_abc' cannot modify a task belonging to 'user_xyz'.
+     * @principle Enforces document ownership based on the parent path's ID.
+     */
+    match /employees/{employeeId}/onboardingTasks/{onboardingTaskId} {
+      allow get: if isOwner(employeeId);
+      allow list: if isOwner(employeeId);
+      allow create: if isOwner(employeeId) && isCreatingOwnSubdocument(employeeId);
+      allow update: if isExistingOwner(employeeId) && isSubdocumentDataImmutable();
+      allow delete: if isExistingOwner(employeeId);
+    }
+  }
+}

@@ -1,0 +1,273 @@
+{
+  "entities": {
+    "Employee": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Employee",
+      "type": "object",
+      "description": "Represents an employee in the NukariHR system.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Employee entity."
+        },
+        "firstName": {
+          "type": "string",
+          "description": "The first name of the employee."
+        },
+        "lastName": {
+          "type": "string",
+          "description": "The last name of the employee."
+        },
+        "email": {
+          "type": "string",
+          "description": "The email address of the employee.",
+          "format": "email"
+        },
+        "jobTitle": {
+          "type": "string",
+          "description": "The job title of the employee."
+        },
+        "department": {
+          "type": "string",
+          "description": "The department the employee belongs to."
+        },
+        "hireDate": {
+          "type": "string",
+          "description": "The date the employee was hired.",
+          "format": "date-time"
+        },
+        "phoneNumber": {
+          "type": "string",
+          "description": "The phone number of the employee."
+        },
+        "address": {
+          "type": "string",
+          "description": "The address of the employee."
+        }
+      },
+      "required": [
+        "id",
+        "firstName",
+        "lastName",
+        "email",
+        "jobTitle",
+        "department",
+        "hireDate"
+      ]
+    },
+    "TimeOffRequest": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "TimeOffRequest",
+      "type": "object",
+      "description": "Represents a time off request made by an employee.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the TimeOffRequest entity."
+        },
+        "employeeId": {
+          "type": "string",
+          "description": "Reference to Employee. (Relationship: Employee 1:N TimeOffRequest)"
+        },
+        "startDate": {
+          "type": "string",
+          "description": "The start date of the time off request.",
+          "format": "date-time"
+        },
+        "endDate": {
+          "type": "string",
+          "description": "The end date of the time off request.",
+          "format": "date-time"
+        },
+        "type": {
+          "type": "string",
+          "description": "The type of time off request (e.g., vacation, sick leave)."
+        },
+        "status": {
+          "type": "string",
+          "description": "The status of the time off request (e.g., pending, approved, rejected)."
+        },
+        "reason": {
+          "type": "string",
+          "description": "The reason for the time off request."
+        }
+      },
+      "required": [
+        "id",
+        "employeeId",
+        "startDate",
+        "endDate",
+        "type",
+        "status"
+      ]
+    },
+    "PerformanceReview": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "PerformanceReview",
+      "type": "object",
+      "description": "Represents a performance review for an employee.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the PerformanceReview entity."
+        },
+        "employeeId": {
+          "type": "string",
+          "description": "Reference to Employee. (Relationship: Employee 1:N PerformanceReview)"
+        },
+        "reviewDate": {
+          "type": "string",
+          "description": "The date of the performance review.",
+          "format": "date-time"
+        },
+        "reviewerId": {
+          "type": "string",
+          "description": "Reference to Employee. (Relationship: Employee 1:N PerformanceReview - the reviewer)"
+        },
+        "overallRating": {
+          "type": "number",
+          "description": "The overall rating given in the performance review."
+        },
+        "comments": {
+          "type": "string",
+          "description": "Comments and feedback provided in the performance review."
+        }
+      },
+      "required": [
+        "id",
+        "employeeId",
+        "reviewDate",
+        "reviewerId",
+        "overallRating"
+      ]
+    },
+    "OnboardingTask": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "OnboardingTask",
+      "type": "object",
+      "description": "Represents a task in the onboarding workflow.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the OnboardingTask entity."
+        },
+        "employeeId": {
+          "type": "string",
+          "description": "Reference to Employee. (Relationship: Employee 1:N OnboardingTask)"
+        },
+        "taskName": {
+          "type": "string",
+          "description": "The name of the onboarding task."
+        },
+        "description": {
+          "type": "string",
+          "description": "A description of the onboarding task."
+        },
+        "dueDate": {
+          "type": "string",
+          "description": "The due date for the onboarding task.",
+          "format": "date-time"
+        },
+        "status": {
+          "type": "string",
+          "description": "The status of the onboarding task (e.g., not started, in progress, completed)."
+        }
+      },
+      "required": [
+        "id",
+        "employeeId",
+        "taskName",
+        "description",
+        "dueDate",
+        "status"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/employees/{employeeId}",
+        "definition": {
+          "entityName": "Employee",
+          "schema": {
+            "$ref": "#/backend/entities/Employee"
+          },
+          "description": "Stores employee profile data. The employeeId is used to uniquely identify each employee.",
+          "params": [
+            {
+              "name": "employeeId",
+              "description": "The unique identifier for the employee."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/employees/{employeeId}/timeOffRequests/{timeOffRequestId}",
+        "definition": {
+          "entityName": "TimeOffRequest",
+          "schema": {
+            "$ref": "#/backend/entities/TimeOffRequest"
+          },
+          "description": "Stores time off requests for a specific employee.  Access control is based on the employeeId in the path, ensuring that employees can only access their own time off requests.",
+          "params": [
+            {
+              "name": "employeeId",
+              "description": "The unique identifier for the employee."
+            },
+            {
+              "name": "timeOffRequestId",
+              "description": "The unique identifier for the time off request."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/employees/{employeeId}/performanceReviews/{performanceReviewId}",
+        "definition": {
+          "entityName": "PerformanceReview",
+          "schema": {
+            "$ref": "#/backend/entities/PerformanceReview"
+          },
+          "description": "Stores performance reviews for a specific employee. Access control is based on the employeeId in the path, ensuring that employees can only access their own performance reviews.",
+          "params": [
+            {
+              "name": "employeeId",
+              "description": "The unique identifier for the employee."
+            },
+            {
+              "name": "performanceReviewId",
+              "description": "The unique identifier for the performance review."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/employees/{employeeId}/onboardingTasks/{onboardingTaskId}",
+        "definition": {
+          "entityName": "OnboardingTask",
+          "schema": {
+            "$ref": "#/backend/entities/OnboardingTask"
+          },
+          "description": "Stores onboarding tasks for a specific employee.  Access control is based on the employeeId in the path, ensuring that employees can only access their own onboarding tasks.",
+          "params": [
+            {
+              "name": "employeeId",
+              "description": "The unique identifier for the employee."
+            },
+            {
+              "name": "onboardingTaskId",
+              "description": "The unique identifier for the onboarding task."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The Firestore data structure is designed to support NukariHR's core features: Employee Profiles, Time-Off Management, Performance Tracking, and Onboarding Workflow. The structure prioritizes Authorization Independence and QAPs through denormalization and structural segregation. The design employs hierarchical paths for user-owned data and a consistent naming convention to ensure clarity and maintainability.\n\n**Authorization Independence:** Access to TimeOffRequests, PerformanceReviews, and OnboardingTasks is controlled by the employee's ID in the path (`/employees/{employeeId}/timeOffRequests/{timeOffRequestId}`). This eliminates the need for `get()` calls in security rules to verify ownership. Instead, the security rules can directly enforce that the `employeeId` matches the authenticated user's ID (`request.auth.uid`).\n\n**QAPs (Rules are not Filters):** The structure supports secure `list` operations.  Access to collections like `timeOffRequests` is based on the employee's ID, allowing listing of time-off requests only for the authenticated user (`/employees/{employeeId}/timeOffRequests`). This segregation prevents unauthorized access to other employees' data. Segregation is achieved because each subcollection's security posture is based on the `employeeId` in the path.\n\n**Choice of using subcollections:** Subcollections are used for TimeOffRequests, PerformanceReviews and OnboardingTasks to reflect the 1:N relationship between employees and these entities.  This structure also helps keep the top-level 'employees' collection smaller and more manageable."
+  }
+}
