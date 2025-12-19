@@ -136,7 +136,7 @@ export default function LandingPage() {
       </header>
       <main className="flex-1 pt-16">
         <section className="w-full py-20 md:py-32 lg:py-40 xl:py-48 bg-gray-50/50 dark:bg-black/20">
-          <div className="container px-4 md:px-6">
+          <div className="container mx-auto px-4 md:px-6">
             <div className="grid gap-6 lg:grid-cols-2 lg:gap-16">
               <div className="flex flex-col justify-center space-y-6">
                 <div className="inline-block rounded-full bg-blue-100 dark:bg-blue-900/30 px-4 py-1.5 text-sm font-medium text-blue-700 dark:text-blue-300 self-start">
@@ -198,7 +198,7 @@ export default function LandingPage() {
           </div>
         </section>
         <section id="features" className="w-full py-20 md:py-32 bg-white dark:bg-gray-950">
-          <div className="container px-4 md:px-6">
+          <div className="container mx-auto px-4 md:px-6">
             <div className="flex flex-col items-center justify-center space-y-4 text-center">
               <div className="space-y-2">
                 <h2 className="text-3xl font-bold tracking-tighter sm:text-5xl">Everything you need to manage your team</h2>
@@ -224,7 +224,7 @@ export default function LandingPage() {
         </section>
 
         <section id="pricing" className="w-full py-20 md:py-32 bg-gray-50/50 dark:bg-black/20">
-          <div className="container px-4 md:px-6">
+          <div className="container mx-auto px-4 md:px-6">
             <div className="flex flex-col items-center justify-center space-y-4 text-center mb-12">
               <div className="inline-block rounded-full bg-purple-100 dark:bg-purple-900/30 px-4 py-1.5 text-sm font-medium text-purple-700 dark:text-purple-300">
                 Pricing
@@ -277,7 +277,7 @@ export default function LandingPage() {
         </section>
 
         <section className="w-full py-20 md:py-32 bg-gradient-to-r from-blue-600 to-purple-600 text-white">
-          <div className="container px-4 md:px-6 text-center">
+          <div className="container mx-auto px-4 md:px-6 text-center">
             <h2 className="text-3xl font-bold tracking-tighter sm:text-4xl md:text-5xl">Ready to transform your HR?</h2>
             <p className="mx-auto max-w-[700px] text-purple-100 md:text-xl/relaxed lg:text-base/relaxed xl:text-xl/relaxed mt-4">
               Join thousands of companies already using NukariHR to streamline their HR operations
