@@ -11,7 +11,7 @@ import {
 import { MainNav } from './main-nav';
 import { Header } from './header';
 import { Button } from '../ui/button';
-import { LogOut, Settings } from 'lucide-react';
+import { LogOut, Settings, Building2 } from 'lucide-react';
 
 export default function MainLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -19,14 +19,7 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
       <Sidebar collapsible="icon" className="border-r">
         <SidebarHeader className="p-4">
           <div className="flex items-center gap-2">
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              viewBox="0 0 24 24"
-              className="h-8 w-8 text-primary"
-              fill="currentColor"
-            >
-              <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm-1-12h2v4h-2zm0 6h2v2h-2z" />
-            </svg>
+            <Building2 className="h-8 w-8 text-primary" />
             <div className="text-lg font-bold tracking-tight group-data-[collapsible=icon]:hidden">
               NukariHR
             </div>

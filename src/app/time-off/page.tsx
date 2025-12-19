@@ -54,30 +54,29 @@ export default function TimeOffPage() {
         <Dialog>
           <DialogTrigger asChild>
             <Button>
-              <PlusCircle className="mr-2 h-4 w-4" /> Request Time Off
+              <PlusCircle className="mr-2 h-4 w-4" /> New Request
             </Button>
           </DialogTrigger>
           <DialogContent className="sm:max-w-[425px]">
             <DialogHeader>
-              <DialogTitle>New Time-Off Request</DialogTitle>
+              <DialogTitle>Request Time Off</DialogTitle>
               <DialogDescription>
-                Fill out the form to request time off. Your manager will be
-                notified.
+                Submit your time off request here. It will be sent to your manager for approval.
               </DialogDescription>
             </DialogHeader>
             <div className="grid gap-4 py-4">
               <div className="grid grid-cols-4 items-center gap-4">
                 <Label htmlFor="type" className="text-right">
-                  Type
+                  Leave Type
                 </Label>
                 <Select>
                   <SelectTrigger className="col-span-3">
-                    <SelectValue placeholder="Select leave type" />
+                    <SelectValue placeholder="Select a reason" />
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="vacation">Vacation</SelectItem>
                     <SelectItem value="sick">Sick Leave</SelectItem>
-                    <SelectItem value="personal">Personal</SelectItem>
+                    <SelectItem value="personal">Personal Day</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -106,9 +105,9 @@ export default function TimeOffPage() {
       </div>
       <Card>
         <CardHeader>
-          <CardTitle>All Requests</CardTitle>
+          <CardTitle>Time Off Requests</CardTitle>
           <CardDescription>
-            A list of all time-off requests from employees.
+            Review and manage all employee time off requests.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -167,10 +166,10 @@ export default function TimeOffPage() {
                     <TableCell>
                       {request.status === 'Pending' ? (
                         <div className="flex gap-2">
-                          <Button size="icon" variant="outline" onClick={() => handleStatusChange(request.id, 'Approved')}>
+                          <Button size="icon" variant="outline" onClick={() => handleStatusChange(request.id, 'Approved')} aria-label="Approve">
                             <Check className="h-4 w-4" />
                           </Button>
-                          <Button size="icon" variant="outline" onClick={() => handleStatusChange(request.id, 'Denied')}>
+                          <Button size="icon" variant="outline" onClick={() => handleStatusChange(request.id, 'Denied')} aria-label="Deny">
                             <X className="h-4 w-4" />
                           </Button>
                         </div>
