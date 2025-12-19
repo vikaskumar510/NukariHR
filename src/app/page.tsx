@@ -1,3 +1,154 @@
-export default function Home() {
-  return <></>;
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import {
+  Users,
+  CalendarPlus,
+  ClipboardList,
+  TrendingUp,
+  User,
+  CheckCircle,
+} from 'lucide-react';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Badge } from '@/components/ui/badge';
+import { employees, timeOffRequests } from '@/lib/data';
+import Link from 'next/link';
+
+export default function Dashboard() {
+  const newHires = employees.filter(
+    (e) => e.onboardingStatus !== 'Completed'
+  );
+  const recentRequests = timeOffRequests.slice(0, 3);
+
+  return (
+    <div className="flex-1 space-y-4 p-4 md:p-8 pt-6">
+      <div className="flex items-center justify-between space-y-2">
+        <h2 className="text-3xl font-bold tracking-tight">Dashboard</h2>
+      </div>
+      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">
+              Total Employees
+            </CardTitle>
+            <Users className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{employees.length}</div>
+            <p className="text-xs text-muted-foreground">
+              +2 this month
+            </p>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">
+              Onboarding
+            </CardTitle>
+            <ClipboardList className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{newHires.length}</div>
+            <p className="text-xs text-muted-foreground">
+              New hires to onboard
+            </p>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Pending Time Off</CardTitle>
+            <CalendarPlus className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{timeOffRequests.filter(r => r.status === 'Pending').length}</div>
+            <p className="text-xs text-muted-foreground">
+              requests need approval
+            </p>
+          </CardContent>
+        </Card>
+         <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Performance Reviews</CardTitle>
+            <TrendingUp className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">5</div>
+            <p className="text-xs text-muted-foreground">
+              reviews scheduled for Q3
+            </p>
+          </CardContent>
+        </Card>
+      </div>
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-7">
+        <Card className="lg:col-span-4">
+          <CardHeader>
+            <CardTitle>Onboarding New Hires</CardTitle>
+            <CardDescription>
+              Tracking progress for employees currently in the onboarding process.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+             {newHires.length > 0 ? (newHires.map((employee) => (
+              <div key={employee.id} className="flex items-center space-x-4">
+                <Avatar>
+                  <AvatarImage src={employee.avatarUrl} alt={employee.name} data-ai-hint="person face" />
+                  <AvatarFallback>{employee.name.charAt(0)}</AvatarFallback>
+                </Avatar>
+                <div className="flex-1">
+                  <p className="font-medium">{employee.name}</p>
+                  <p className="text-sm text-muted-foreground">{employee.title}</p>
+                </div>
+                <Badge variant={employee.onboardingStatus === 'In Progress' ? 'secondary' : 'default'}>{employee.onboardingStatus}</Badge>
+                <Link href="/onboarding">
+                  <Button variant="outline" size="sm">View Progress</Button>
+                </Link>
+              </div>
+            ))) : (
+              <div className="flex flex-col items-center justify-center text-center p-8 border-2 border-dashed rounded-lg">
+                <CheckCircle className="w-12 h-12 text-green-500 mb-4" />
+                <p className="font-semibold">All New Hires Onboarded!</p>
+                <p className="text-sm text-muted-foreground">No pending onboarding processes at the moment.</p>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+        <Card className="lg:col-span-3">
+          <CardHeader>
+            <CardTitle>Recent Time-Off Requests</CardTitle>
+            <CardDescription>
+              A quick look at the latest leave requests.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {recentRequests.map((request) => {
+               const employee = employees.find(e => e.id === request.employeeId);
+               return (
+                <div key={request.id} className="flex items-center space-x-4">
+                  <Avatar>
+                    <AvatarImage src={employee?.avatarUrl} alt={employee?.name} data-ai-hint="person face"/>
+                    <AvatarFallback>{employee?.name.charAt(0)}</AvatarFallback>
+                  </Avatar>
+                  <div>
+                    <p className="font-medium">{employee?.name}</p>
+                    <p className="text-sm text-muted-foreground">{request.type} &middot; {request.startDate} - {request.endDate}</p>
+                  </div>
+                  <div className="ml-auto">
+                    <Badge variant={request.status === 'Approved' ? 'default' : request.status === 'Pending' ? 'secondary' : 'destructive'} className="capitalize">{request.status.toLowerCase()}</Badge>
+                  </div>
+                </div>
+               )
+            })}
+             <Link href="/time-off" className="!mt-6">
+                <Button className="w-full" variant="outline">View All Requests</Button>
+             </Link>
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
 }

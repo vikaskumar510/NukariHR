@@ -1,0 +1,46 @@
+'use client';
+
+import {
+  SidebarMenu,
+  SidebarMenuItem,
+  SidebarMenuButton,
+} from '@/components/ui/sidebar';
+import {
+  LayoutDashboard,
+  Users,
+  CalendarClock,
+  TrendingUp,
+  ClipboardList,
+} from 'lucide-react';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+
+const navItems = [
+  { href: '/', label: 'Dashboard', icon: LayoutDashboard },
+  { href: '/employees', label: 'Employees', icon: Users },
+  { href: '/time-off', label: 'Time Off', icon: CalendarClock },
+  { href: '/performance', label: 'Performance', icon: TrendingUp },
+  { href: '/onboarding', label: 'Onboarding', icon: ClipboardList },
+];
+
+export function MainNav() {
+  const pathname = usePathname();
+
+  return (
+    <SidebarMenu>
+      {navItems.map((item) => (
+        <SidebarMenuItem key={item.href}>
+          <Link href={item.href}>
+            <SidebarMenuButton
+              isActive={pathname === item.href}
+              tooltip={{ children: item.label }}
+            >
+              <item.icon />
+              <span>{item.label}</span>
+            </SidebarMenuButton>
+          </Link>
+        </SidebarMenuItem>
+      ))}
+    </SidebarMenu>
+  );
+}

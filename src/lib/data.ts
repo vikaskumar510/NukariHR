@@ -1,0 +1,204 @@
+export type Employee = {
+  id: string;
+  name: string;
+  title: string;
+  department: 'Engineering' | 'Sales' | 'Marketing' | 'HR' | 'Design';
+  email: string;
+  phone: string;
+  status: 'Active' | 'On Leave' | 'Terminated';
+  avatarUrl: string;
+  performanceScore: number;
+  lastReview: string;
+  nextReview: string;
+  onboardingStatus: 'Completed' | 'In Progress' | 'Not Started';
+};
+
+export type TimeOffRequest = {
+  id: string;
+  employeeId: string;
+  startDate: string;
+  endDate: string;
+  type: 'Vacation' | 'Sick Leave' | 'Personal';
+  status: 'Approved' | 'Pending' | 'Denied';
+};
+
+export type OnboardingTask = {
+  id: string;
+  title: string;
+  completed: boolean;
+};
+
+export const employees: Employee[] = [
+  {
+    id: '1',
+    name: 'Olivia Martinez',
+    title: 'Senior Frontend Developer',
+    department: 'Engineering',
+    email: 'olivia.m@nukari.com',
+    phone: '123-456-7890',
+    status: 'Active',
+    avatarUrl: 'https://picsum.photos/seed/avatar1/100/100',
+    performanceScore: 4.8,
+    lastReview: '2024-03-15',
+    nextReview: '2024-09-15',
+    onboardingStatus: 'Completed',
+  },
+  {
+    id: '2',
+    name: 'Benjamin Carter',
+    title: 'Product Manager',
+    department: 'Engineering',
+    email: 'ben.c@nukari.com',
+    phone: '123-456-7891',
+    status: 'Active',
+    avatarUrl: 'https://picsum.photos/seed/avatar2/100/100',
+    performanceScore: 4.5,
+    lastReview: '2024-01-20',
+    nextReview: '2024-07-20',
+    onboardingStatus: 'Completed',
+  },
+  {
+    id: '3',
+    name: 'Sophia Nguyen',
+    title: 'Sales Director',
+    department: 'Sales',
+    email: 'sophia.n@nukari.com',
+    phone: '123-456-7892',
+    status: 'Active',
+    avatarUrl: 'https://picsum.photos/seed/avatar3/100/100',
+    performanceScore: 4.9,
+    lastReview: '2024-04-10',
+    nextReview: '2024-10-10',
+    onboardingStatus: 'Completed',
+  },
+  {
+    id: '4',
+    name: 'Liam Rodriguez',
+    title: 'UX/UI Designer',
+    department: 'Design',
+    email: 'liam.r@nukari.com',
+    phone: '123-456-7893',
+    status: 'On Leave',
+    avatarUrl: 'https://picsum.photos/seed/avatar4/100/100',
+    performanceScore: 4.2,
+    lastReview: '2024-02-01',
+    nextReview: '2024-08-01',
+    onboardingStatus: 'Completed',
+  },
+  {
+    id: '5',
+    name: 'Ava Thompson',
+    title: 'Marketing Specialist',
+    department: 'Marketing',
+    email: 'ava.t@nukari.com',
+    phone: '123-456-7894',
+    status: 'Active',
+    avatarUrl: 'https://picsum.photos/seed/avatar5/100/100',
+    performanceScore: 4.6,
+    lastReview: '2024-05-05',
+    nextReview: '2024-11-05',
+    onboardingStatus: 'Completed',
+  },
+  {
+    id: '6',
+    name: 'Noah Kim',
+    title: 'HR Generalist',
+    department: 'HR',
+    email: 'noah.k@nukari.com',
+    phone: '123-456-7895',
+    status: 'Active',
+avatarUrl: 'https://picsum.photos/seed/avatar6/100/100',
+    performanceScore: 4.3,
+    lastReview: '2024-06-01',
+    nextReview: '2024-12-01',
+    onboardingStatus: 'Completed',
+  },
+  {
+    id: '7',
+    name: 'Isabella Garcia',
+    title: 'Junior Backend Developer',
+    department: 'Engineering',
+    email: 'isabella.g@nukari.com',
+    phone: '123-456-7896',
+    status: 'Active',
+    avatarUrl: 'https://picsum.photos/seed/avatar7/100/100',
+    performanceScore: 0,
+    lastReview: 'N/A',
+    nextReview: '2024-12-15',
+    onboardingStatus: 'In Progress',
+  },
+  {
+    id: '8',
+    name: 'Mason Patel',
+    title: 'Account Executive',
+    department: 'Sales',
+    email: 'mason.p@nukari.com',
+    phone: '123-456-7897',
+    status: 'Active',
+    avatarUrl: 'https://picsum.photos/seed/avatar8/100/100',
+    performanceScore: 0,
+    lastReview: 'N/A',
+    nextReview: '2025-01-10',
+    onboardingStatus: 'In Progress',
+  },
+];
+
+export const timeOffRequests: TimeOffRequest[] = [
+  {
+    id: '1',
+    employeeId: '4',
+    startDate: '2024-07-20',
+    endDate: '2024-07-28',
+    type: 'Vacation',
+    status: 'Approved',
+  },
+  {
+    id: '2',
+    employeeId: '2',
+    startDate: '2024-08-01',
+    endDate: '2024-08-05',
+    type: 'Vacation',
+    status: 'Pending',
+  },
+  {
+    id: '3',
+    employeeId: '5',
+    startDate: '2024-07-15',
+    endDate: '2024-07-15',
+    type: 'Sick Leave',
+    status: 'Approved',
+  },
+  {
+    id: '4',
+    employeeId: '1',
+    startDate: '2024-09-02',
+    endDate: '2024-09-02',
+    type: 'Personal',
+    status: 'Pending',
+  },
+    {
+    id: '5',
+    employeeId: '3',
+    startDate: '2024-08-15',
+    endDate: '2024-08-22',
+    type: 'Vacation',
+    status: 'Denied',
+  },
+];
+
+export const onboardingTasks = {
+  '7': [
+    { id: 't1', title: 'Complete HR paperwork (W-4, I-9)', completed: true },
+    { id: 't2', title: 'Set up company email and accounts', completed: true },
+    { id: 't3', title: 'Review company handbook', completed: false },
+    { id: 't4', title: 'Introduction to team members', completed: false },
+    { id: 't5', title: 'Complete security training', completed: false },
+  ],
+  '8': [
+    { id: 't1', title: 'Complete HR paperwork (W-4, I-9)', completed: true },
+    { id: 't2', title: 'Set up company email and accounts', completed: false },
+    { id: 't3', title: 'Review company handbook', completed: false },
+    { id: 't4', title: 'Introduction to team members', completed: false },
+    { id: 't5', title: 'Complete sales training module', completed: false },
+  ],
+} as Record<string, OnboardingTask[]>;
