@@ -12,6 +12,13 @@ const features = [
     bgColor: 'bg-blue-100/50 dark:bg-blue-900/20',
   },
   {
+    icon: <CalendarDays className="h-8 w-8 text-indigo-500" />,
+    title: 'Leave Management',
+    description:
+      'Streamlined leave requests, approvals, and balance tracking with calendar integration.',
+      bgColor: 'bg-indigo-100/50 dark:bg-indigo-900/20',
+  },
+   {
     icon: <Clock className="h-8 w-8 text-purple-500" />,
     title: 'Time & Attendance',
     description:
@@ -19,31 +26,21 @@ const features = [
     bgColor: 'bg-purple-100/50 dark:bg-purple-900/20',
   },
   {
-    icon: <CalendarDays className="h-8 w-8 text-indigo-500" />,
-    title: 'Leave Management',
-    description:
-      'Streamlined leave requests, approvals, and balance tracking with calendar integration.',
-      bgColor: 'bg-indigo-100/50 dark:bg-indigo-900/20',
-  },
-    {
     icon: <BarChart className="h-8 w-8 text-green-500" />,
-    title: 'Reporting & Analytics',
-    description:
-      'Generate insightful reports on key HR metrics to make data-driven decisions.',
-      bgColor: 'bg-green-100/50 dark:bg-green-900/20',
+    title: 'Analytics & Reports',
+    description: 'Deep insights into workforce metrics with customizable dashboards and exports.',
+    bgColor: 'bg-green-100/50 dark:bg-green-900/20',
   },
   {
     icon: <Shield className="h-8 w-8 text-orange-500" />,
-    title: 'Compliance & Security',
-    description:
-      'Ensure compliance with labor laws and keep employee data secure with robust security features.',
+    title: 'Security & Compliance',
+    description: 'Enterprise-grade security with role-based access and compliance management.',
     bgColor: 'bg-orange-100/50 dark:bg-orange-900/20',
   },
   {
     icon: <Zap className="h-8 w-8 text-pink-500" />,
-    title: 'Workflow Automation',
-    description:
-      'Automate repetitive HR tasks and create custom workflows to improve efficiency.',
+    title: 'Lightning Fast',
+    description: 'Optimized performance that\'s 3x faster than traditional HR platforms.',
     bgColor: 'bg-pink-100/50 dark:bg-pink-900/20',
   },
 ];
