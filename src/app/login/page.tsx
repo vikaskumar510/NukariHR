@@ -49,9 +49,12 @@ export default function LoginPage() {
   const { user, isUserLoading } = useUser();
   const router = useRouter();
 
+  // Common OTP state
+  const [otp, setOtp] = useState('');
+  const [otpSent, setOtpSent] = useState(false);
+
   // Sign-up state
   const [signupStep, setSignupStep] = useState(1);
-  const [otp, setOtp] = useState('');
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [gender, setGender] = useState('');
@@ -76,9 +79,40 @@ export default function LoginPage() {
   };
 
   const handleSendOtp = () => {
+    if (email) {
+      // In a real app, you would integrate with an OTP service here.
+      // For this simulation, we'll just set otpSent to true.
+      console.log(`Sending OTP to ${email}`);
+      setError(null);
+      setOtpSent(true);
+    } else {
+      setError('Please enter a valid email address.');
+    }
+  };
+
+  const handleOtpLogin = async () => {
+    if (!auth) return;
+    if (otp) {
+        // In a real app, you would verify the OTP with a backend service
+        // and then sign in the user. For simulation, we'll sign in anonymously
+        // or create a user if they don't exist to simulate a session.
+        try {
+            // This is a simulation. A real implementation would use a custom token
+            // from your backend after OTP verification.
+            // For now, we'll just log in with the test user for demo purposes.
+            await signInWithEmailAndPassword(auth, "test@test.com", "password");
+            router.push('/dashboard');
+        } catch (e: any) {
+            setError(e.message);
+        }
+    } else {
+        setError("Please enter the OTP.");
+    }
+  };
+
+  const handleSendSignupOtp = () => {
     if (email && password) {
       // In a real app, you would integrate with an OTP service here.
-      // For this simulation, we'll just move to the next step.
       setError(null);
       setSignupStep(2);
     } else {
@@ -86,7 +120,7 @@ export default function LoginPage() {
     }
   };
   
-  const handleVerifyOtp = () => {
+  const handleVerifySignupOtp = () => {
      if (otp) { // Simple check for simulation
        setError(null);
        setSignupStep(3);
@@ -113,8 +147,9 @@ export default function LoginPage() {
     try {
       // This is where all the collected data would be used to create the user
       // and potentially save their profile to Firestore.
-      await createUserWithEmailAndPassword(auth, email, password);
+      const userCredential = await createUserWithEmailAndPassword(auth, email, password);
       // You would then typically create a user document in Firestore with the extra details.
+      console.log("User created:", userCredential.user.uid);
       router.push('/dashboard');
     } catch (e: any) {
       setError(e.message);
@@ -158,7 +193,7 @@ export default function LoginPage() {
               {error && <p className="text-sm text-destructive">{error}</p>}
             </CardContent>
             <CardFooter>
-              <Button onClick={handleSendOtp} className="w-full">
+              <Button onClick={handleSendSignupOtp} className="w-full">
                 Send OTP
               </Button>
             </CardFooter>
@@ -189,8 +224,8 @@ export default function LoginPage() {
                 {error && <p className="text-sm text-destructive">{error}</p>}
               </CardContent>
               <CardFooter>
-                <Button onClick={handleVerifyOtp} className="w-full">
-                  Verify & Continue
+                <Button onClick={handleVerifySignupOtp} className="w-full">
+                  Verify &amp; Continue
                 </Button>
               </CardFooter>
             </>
@@ -295,6 +330,12 @@ export default function LoginPage() {
         return null;
     }
   };
+  
+  const handleTabChange = () => {
+      setError(null);
+      setOtp('');
+      setOtpSent(false);
+  }
 
   if (isUserLoading || user) {
     return (
@@ -319,16 +360,17 @@ export default function LoginPage() {
         </Link>
       </div>
       <Card className="w-full max-w-sm">
-        <Tabs defaultValue="signin" className="w-full">
-          <TabsList className="grid w-full grid-cols-2">
-            <TabsTrigger value="signin">Sign In</TabsTrigger>
+        <Tabs defaultValue="signin-password" onValueChange={handleTabChange} className="w-full">
+          <TabsList className="grid w-full grid-cols-3">
+            <TabsTrigger value="signin-password">Password</TabsTrigger>
+            <TabsTrigger value="signin-otp">Email &amp; OTP</TabsTrigger>
             <TabsTrigger value="signup">Sign Up</TabsTrigger>
           </TabsList>
-          <TabsContent value="signin">
+          <TabsContent value="signin-password">
             <CardHeader>
               <CardTitle className="text-2xl">Login</CardTitle>
               <CardDescription>
-                Enter your email below to login to your account.
+                Enter your email and password below to login to your account.
               </CardDescription>
             </CardHeader>
             <CardContent className="grid gap-4">
@@ -369,6 +411,55 @@ export default function LoginPage() {
               </Button>
             </CardFooter>
           </TabsContent>
+           <TabsContent value="signin-otp">
+            <CardHeader>
+              <CardTitle className="text-2xl">Sign in with OTP</CardTitle>
+              <CardDescription>
+                We'll send a temporary code to your email address.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="grid gap-4">
+             {!otpSent ? (
+                <div className="grid gap-2">
+                    <Label htmlFor="email-otp-signin">Email</Label>
+                    <Input
+                    id="email-otp-signin"
+                    type="email"
+                    placeholder="m@example.com"
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    />
+                </div>
+              ) : (
+                <div className="grid gap-2">
+                    <Button variant="ghost" size="sm" className="w-fit p-0 h-auto" onClick={() => setOtpSent(false)}><ArrowLeft className="mr-2 h-4 w-4" /> Go Back</Button>
+                    <Label htmlFor="otp-input">One-Time Password</Label>
+                    <Input
+                    id="otp-input"
+                    type="text"
+                    placeholder="123456"
+                    required
+                    value={otp}
+                    onChange={(e) => setOtp(e.target.value)}
+                    />
+                </div>
+              )}
+
+              {error && <p className="text-sm text-destructive">{error}</p>}
+            </CardContent>
+            <CardFooter>
+                {!otpSent ? (
+                    <Button onClick={handleSendOtp} className="w-full">
+                        Send OTP
+                    </Button>
+                ) : (
+                    <Button onClick={handleOtpLogin} className="w-full">
+                        Sign in with OTP
+                    </Button>
+                )}
+            </CardFooter>
+          </TabsContent>
           <TabsContent value="signup">
             {renderSignUpSteps()}
           </TabsContent>
@@ -388,5 +479,3 @@ export default function LoginPage() {
     </div>
   );
 }
-
-    
