@@ -20,7 +20,7 @@ import { Button } from '@/components/ui/button';
 import { useUser } from '@/firebase';
 import { employees, documents as initialDocuments, Document } from '@/lib/data';
 import { useMemo, useState, useRef } from 'react';
-import { Download, FileText, Upload } from 'lucide-react';
+import { Download, FileText, Upload, ChevronsUpDown, Check } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -33,12 +33,28 @@ import {
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '@/components/ui/popover';
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from '@/components/ui/command';
+import { cn } from '@/lib/utils';
+
+
+const categories = [
+    { value: '10th Marksheet', label: '10th Marksheet' },
+    { value: '12th Marksheet', label: '12th Marksheet' },
+    { value: 'Graduation Certificate', label: 'Graduation Certificate' },
+    { value: 'Resume', label: 'Resume' },
+    { value: 'ID Proof', label: 'ID Proof' },
+]
 
 export default function DocumentsPage() {
   const { user, isUserLoading } = useUser();
@@ -46,6 +62,7 @@ export default function DocumentsPage() {
   const [newFile, setNewFile] = useState<File | null>(null);
   const [newCategory, setNewCategory] = useState('');
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [isComboboxOpen, setIsComboboxOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const userDocuments = useMemo(() => {
@@ -77,7 +94,7 @@ export default function DocumentsPage() {
       id: `doc${documents.length + 1}`,
       employeeId: currentEmployee.id,
       name: newFile.name,
-      category: newCategory as 'HR' | 'Payroll' | 'Legal',
+      category: newCategory as Document['category'],
       uploadDate: new Date().toISOString().split('T')[0],
     };
 
@@ -112,7 +129,7 @@ export default function DocumentsPage() {
             <DialogHeader>
               <DialogTitle>Upload Document</DialogTitle>
               <DialogDescription>
-                Select a file from your device and choose a category.
+                Select a file from your device and choose or enter a category.
               </DialogDescription>
             </DialogHeader>
             <div className="grid gap-4 py-4">
@@ -132,16 +149,53 @@ export default function DocumentsPage() {
                 <Label htmlFor="category" className="text-right">
                   Category
                 </Label>
-                <Select value={newCategory} onValueChange={setNewCategory}>
-                  <SelectTrigger className="col-span-3">
-                    <SelectValue placeholder="Select a category" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="HR">HR</SelectItem>
-                    <SelectItem value="Payroll">Payroll</SelectItem>
-                    <SelectItem value="Legal">Legal</SelectItem>
-                  </SelectContent>
-                </Select>
+                <Popover open={isComboboxOpen} onOpenChange={setIsComboboxOpen}>
+                    <PopoverTrigger asChild>
+                        <Button
+                        variant="outline"
+                        role="combobox"
+                        aria-expanded={isComboboxOpen}
+                        className="col-span-3 justify-between"
+                        >
+                        {newCategory
+                            ? categories.find((c) => c.value === newCategory)?.label || newCategory
+                            : "Select or type category..."}
+                        <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                        </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-[300px] p-0">
+                        <Command>
+                            <CommandInput 
+                                placeholder="Search or type category..."
+                                onValueChange={(value) => setNewCategory(value)}
+                                value={newCategory}
+                            />
+                            <CommandList>
+                                <CommandEmpty>No category found.</CommandEmpty>
+                                <CommandGroup>
+                                    {categories.map((category) => (
+                                    <CommandItem
+                                        key={category.value}
+                                        value={category.value}
+                                        onSelect={(currentValue) => {
+                                            setNewCategory(currentValue === newCategory ? '' : currentValue)
+                                            setIsComboboxOpen(false)
+                                        }}
+                                    >
+                                        <Check
+                                        className={cn(
+                                            "mr-2 h-4 w-4",
+                                            newCategory === category.value ? "opacity-100" : "opacity-0"
+                                        )}
+                                        />
+                                        {category.label}
+                                    </CommandItem>
+                                    ))}
+                                </CommandGroup>
+                            </CommandList>
+                        </Command>
+                    </PopoverContent>
+                </Popover>
               </div>
             </div>
             <DialogFooter>

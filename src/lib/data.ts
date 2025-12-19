@@ -32,7 +32,7 @@ export type Document = {
   id: string;
   employeeId: string;
   name: string;
-  category: 'HR' | 'Payroll' | 'Legal';
+  category: '10th Marksheet' | '12th Marksheet' | 'Graduation Certificate' | 'Resume' | 'ID Proof' | string;
   uploadDate: string;
 }
 
