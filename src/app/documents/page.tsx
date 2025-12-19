@@ -18,26 +18,77 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useUser } from '@/firebase';
-import { employees, documents } from '@/lib/data';
-import { useMemo } from 'react';
+import { employees, documents as initialDocuments, Document } from '@/lib/data';
+import { useMemo, useState, useRef } from 'react';
 import { Download, FileText, Upload } from 'lucide-react';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '@/components/ui/dialog';
+import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 
 export default function DocumentsPage() {
   const { user, isUserLoading } = useUser();
+  const [documents, setDocuments] = useState<Document[]>(initialDocuments);
+  const [newFile, setNewFile] = useState<File | null>(null);
+  const [newCategory, setNewCategory] = useState('');
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const userDocuments = useMemo(() => {
     if (!user) return [];
     
-    // In a real app, you'd fetch the employee profile from Firestore
-    // For this demo, we'll find them in the mock data by email.
-    // A placeholder email is used if the firebase user has none.
     const currentUserEmail = user.email || 'olivia.m@nukari.com';
     const currentEmployee = employees.find(e => e.email === currentUserEmail);
     
     if (!currentEmployee) return [];
     
     return documents.filter(doc => doc.employeeId === currentEmployee.id);
-  }, [user]);
+  }, [user, documents]);
+  
+  const handleFileUpload = () => {
+    if (!newFile || !newCategory) {
+      alert("Please select a file and a category.");
+      return;
+    }
+
+    const currentUserEmail = user?.email || 'olivia.m@nukari.com';
+    const currentEmployee = employees.find(e => e.email === currentUserEmail);
+
+    if (!currentEmployee) {
+        alert("Could not find current employee.");
+        return;
+    }
+
+    const newDocument: Document = {
+      id: `doc${documents.length + 1}`,
+      employeeId: currentEmployee.id,
+      name: newFile.name,
+      category: newCategory as 'HR' | 'Payroll' | 'Legal',
+      uploadDate: new Date().toISOString().split('T')[0],
+    };
+
+    setDocuments(prevDocs => [...prevDocs, newDocument]);
+    
+    // Reset form and close dialog
+    setNewFile(null);
+    setNewCategory('');
+    if(fileInputRef.current) fileInputRef.current.value = '';
+    setIsDialogOpen(false);
+  }
 
   if (isUserLoading) {
     return <div className="p-8">Loading documents...</div>;
@@ -51,9 +102,53 @@ export default function DocumentsPage() {
     <div className="flex-1 space-y-4 p-4 md:p-8 pt-6">
       <div className="flex items-center justify-between space-y-2">
         <h2 className="text-3xl font-bold tracking-tight">My Documents</h2>
-        <Button>
-          <Upload className="mr-2 h-4 w-4" /> Upload Document
-        </Button>
+        <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+          <DialogTrigger asChild>
+            <Button>
+              <Upload className="mr-2 h-4 w-4" /> Upload Document
+            </Button>
+          </DialogTrigger>
+          <DialogContent className="sm:max-w-[425px]">
+            <DialogHeader>
+              <DialogTitle>Upload Document</DialogTitle>
+              <DialogDescription>
+                Select a file from your device and choose a category.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="grid gap-4 py-4">
+              <div className="grid grid-cols-4 items-center gap-4">
+                <Label htmlFor="file" className="text-right">
+                  File
+                </Label>
+                <Input
+                  id="file"
+                  type="file"
+                  className="col-span-3"
+                  ref={fileInputRef}
+                  onChange={(e) => setNewFile(e.target.files?.[0] || null)}
+                />
+              </div>
+              <div className="grid grid-cols-4 items-center gap-4">
+                <Label htmlFor="category" className="text-right">
+                  Category
+                </Label>
+                <Select value={newCategory} onValueChange={setNewCategory}>
+                  <SelectTrigger className="col-span-3">
+                    <SelectValue placeholder="Select a category" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="HR">HR</SelectItem>
+                    <SelectItem value="Payroll">Payroll</SelectItem>
+                    <SelectItem value="Legal">Legal</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+            <DialogFooter>
+              <Button onClick={handleFileUpload}>Upload</Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </div>
 
       <Card>
