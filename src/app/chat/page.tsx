@@ -4,21 +4,22 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Send, Hash, User, Users } from 'lucide-react';
-import { useState } from 'react';
+import { Send, Hash, User, Users, Paperclip } from 'lucide-react';
+import { useState, useRef } from 'react';
 import { cn } from '@/lib/utils';
+import Image from 'next/image';
 
-const channels = [
+const initialChannels = [
   { id: '1', name: 'general', type: 'channel' },
   { id: '2', name: 'engineering', type: 'channel' },
   { id: '3', name: 'design-team', type: 'channel' },
 ];
-const directMessages = [
+const initialDirectMessages = [
   { id: '4', name: 'Olivia Martinez', avatar: 'https://picsum.photos/seed/avatar1/100/100' },
   { id: '5', name: 'Benjamin Carter', avatar: 'https://picsum.photos/seed/avatar2/100/100' },
 ];
 
-const messagesByChannel = {
+const initialMessages = {
     '1': [
         { id: 'm1', user: 'Olivia Martinez', avatar: 'https://picsum.photos/seed/avatar1/100/100', text: 'Hey everyone, just a reminder about the sprint planning meeting at 10 AM.', time: '9:30 AM' },
         { id: 'm2', user: 'You', avatar: 'https://picsum.photos/seed/user-avatar/100/100', text: 'Thanks for the reminder, Olivia!', time: '9:31 AM' },
@@ -36,11 +37,64 @@ const messagesByChannel = {
 }
 
 type Channel = { id: string; name: string; type: 'channel' } | { id: string; name: string; avatar: string };
+type Message = { id: string; user: string; avatar: string; text?: string; imageUrl?: string; time: string; };
 
 export default function ChatPage() {
+  const [channels, setChannels] = useState(initialChannels);
+  const [directMessages, setDirectMessages] = useState(initialDirectMessages);
   const [selectedChannel, setSelectedChannel] = useState<Channel>(channels[0]);
-  
+  const [messagesByChannel, setMessagesByChannel] = useState<Record<string, Message[]>>(initialMessages);
+  const [newMessage, setNewMessage] = useState('');
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
   const messages = messagesByChannel[selectedChannel.id as keyof typeof messagesByChannel] || [];
+
+  const handleSendMessage = () => {
+    if (newMessage.trim() === '') return;
+
+    const msg: Message = {
+        id: `msg-${Date.now()}`,
+        user: 'You',
+        avatar: 'https://picsum.photos/seed/user-avatar/100/100',
+        text: newMessage,
+        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+    };
+
+    setMessagesByChannel(prev => ({
+        ...prev,
+        [selectedChannel.id]: [...(prev[selectedChannel.id] || []), msg]
+    }));
+    setNewMessage('');
+  };
+
+  const handleImageUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = (e) => {
+        const imageUrl = e.target?.result as string;
+        const msg: Message = {
+            id: `msg-${Date.now()}`,
+            user: 'You',
+            avatar: 'https://picsum.photos/seed/user-avatar/100/100',
+            imageUrl: imageUrl,
+            time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        };
+
+        setMessagesByChannel(prev => ({
+            ...prev,
+            [selectedChannel.id]: [...(prev[selectedChannel.id] || []), msg]
+        }));
+    };
+    reader.readAsDataURL(file);
+  };
+  
+  const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === 'Enter') {
+      handleSendMessage();
+    }
+  }
 
   return (
     <div className="flex h-[calc(100vh_-_4rem)]">
@@ -99,7 +153,8 @@ export default function ChatPage() {
                             <p className="font-semibold text-sm">{msg.user}</p>
                             <p className={cn("text-xs ml-4", msg.user === 'You' ? 'text-primary-foreground/80' : 'text-muted-foreground')}>{msg.time}</p>
                         </div>
-                        <p>{msg.text}</p>
+                        {msg.text && <p>{msg.text}</p>}
+                        {msg.imageUrl && <Image src={msg.imageUrl} alt="uploaded content" width={300} height={200} className="rounded-md mt-2" />}
                     </div>
                      {msg.user === 'You' && <Avatar className="h-8 w-8">
                         <AvatarImage src={msg.avatar} data-ai-hint="person face"/>
@@ -114,9 +169,20 @@ export default function ChatPage() {
             )}
         </div>
         <footer className="p-4 border-t">
-          <div className="relative">
-            <Input placeholder={`Message #${selectedChannel.name}`} className="pr-12" />
-            <Button size="icon" className="absolute right-1 top-1/2 -translate-y-1/2 h-8 w-8">
+          <div className="relative flex items-center gap-2">
+            <Input 
+                placeholder={`Message #${selectedChannel.name}`} 
+                className="pr-20" 
+                value={newMessage}
+                onChange={(e) => setNewMessage(e.target.value)}
+                onKeyDown={handleKeyDown}
+            />
+            <input type="file" ref={fileInputRef} onChange={handleImageUpload} accept="image/*" className="hidden" />
+            <Button size="icon" variant="ghost" className="absolute right-12 top-1/2 -translate-y-1/2 h-8 w-8" onClick={() => fileInputRef.current?.click()}>
+              <Paperclip className="h-4 w-4" />
+              <span className="sr-only">Attach file</span>
+            </Button>
+            <Button size="icon" className="absolute right-1 top-1/2 -translate-y-1/2 h-8 w-8" onClick={handleSendMessage}>
               <Send className="h-4 w-4" />
               <span className="sr-only">Send</span>
             </Button>
