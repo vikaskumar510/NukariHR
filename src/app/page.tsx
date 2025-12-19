@@ -1,7 +1,8 @@
 import { Button } from '@/components/ui/button';
-import { ArrowRight, Zap, PlayCircle, Users, Clock, CalendarDays, BarChart, Shield } from 'lucide-react';
+import { ArrowRight, Zap, PlayCircle, Users, Clock, CalendarDays, BarChart, Shield, CheckCircle, Moon, Sun } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
+import { ThemeToggle } from '@/components/theme-toggle';
 
 const features = [
   {
@@ -45,6 +46,56 @@ const features = [
   },
 ];
 
+const pricingPlans = [
+    {
+        name: 'Starter',
+        price: '₹400',
+        pricePeriod: '/employee/month',
+        description: 'Perfect for small teams',
+        buttonText: 'Get Started',
+        buttonVariant: 'outline',
+        popular: false,
+        features: [
+            'Up to 50 employees',
+            'Core HR features',
+            'Email support',
+            'Mobile app access'
+        ]
+    },
+    {
+        name: 'Professional',
+        price: '₹800',
+        pricePeriod: '/employee/month',
+        description: 'For growing companies',
+        buttonText: 'Get Started',
+        buttonVariant: 'default',
+        popular: true,
+        features: [
+            'Up to 500 employees',
+            'All Starter features',
+            'Advanced analytics',
+            'Priority support',
+            'Custom workflows'
+        ]
+    },
+    {
+        name: 'Enterprise',
+        price: 'Custom',
+        pricePeriod: '',
+        description: 'For large organizations',
+        buttonText: 'Contact Sales',
+        buttonVariant: 'outline',
+        popular: false,
+        features: [
+            'Unlimited employees',
+            'All Professional features',
+            'Dedicated account manager',
+            'Custom integrations',
+            '24/7 phone support'
+        ]
+    }
+]
+
 
 export default function LandingPage() {
   return (
@@ -60,7 +111,7 @@ export default function LandingPage() {
           <Link href="#features" className="text-sm font-medium text-gray-600 dark:text-gray-300 hover:text-black dark:hover:text-white transition-colors" prefetch={false}>
             Features
           </Link>
-          <Link href="#" className="text-sm font-medium text-gray-600 dark:text-gray-300 hover:text-black dark:hover:text-white transition-colors" prefetch={false}>
+          <Link href="#pricing" className="text-sm font-medium text-gray-600 dark:text-gray-300 hover:text-black dark:hover:text-white transition-colors" prefetch={false}>
             Pricing
           </Link>
           <Link href="#" className="text-sm font-medium text-gray-600 dark:text-gray-300 hover:text-black dark:hover:text-white transition-colors" prefetch={false}>
@@ -69,13 +120,15 @@ export default function LandingPage() {
           <Link href="/login" className="text-sm font-medium text-gray-600 dark:text-gray-300 hover:text-black dark:hover:text-white transition-colors" prefetch={false}>
             Sign In
           </Link>
+           <ThemeToggle />
           <Link href="/dashboard">
             <Button className="bg-gradient-to-r from-blue-600 to-purple-600 text-white rounded-full px-6 shadow-lg hover:shadow-xl transition-transform transform hover:scale-105">
               Get Started
             </Button>
           </Link>
         </nav>
-        <div className="ml-auto lg:hidden">
+        <div className="ml-auto lg:hidden flex items-center gap-2">
+            <ThemeToggle />
             <Link href="/dashboard">
                 <Button>Get Started</Button>
             </Link>
@@ -130,12 +183,12 @@ export default function LandingPage() {
               <div className="relative flex items-center justify-center p-4">
                  <div className="absolute inset-0 bg-gradient-to-br from-blue-400 to-purple-500 rounded-3xl transform -rotate-3 transition-transform duration-500 hover:rotate-0 shadow-2xl"></div>
                  <Image
-                    src="https://picsum.photos/seed/hr-team/600/400"
+                    src="https://picsum.photos/seed/office-employees/600/400"
                     width="600"
                     height="400"
                     alt="Hero"
                     className="relative rounded-2xl object-cover shadow-2xl"
-                    data-ai-hint="team working office"
+                    data-ai-hint="office employees"
                   />
                   <div className="absolute top-8 left-8 bg-white/80 dark:bg-black/60 backdrop-blur-sm px-4 py-2 rounded-full text-sm font-medium text-gray-800 dark:text-gray-200 shadow-lg">
                     Preview
@@ -163,6 +216,59 @@ export default function LandingPage() {
                   <div className="grid gap-1">
                     <h3 className="text-lg font-bold">{feature.title}</h3>
                     <p className="text-sm text-gray-500 dark:text-gray-400">{feature.description}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section id="pricing" className="w-full py-20 md:py-32 bg-gray-50/50 dark:bg-black/20">
+          <div className="container px-4 md:px-6">
+            <div className="flex flex-col items-center justify-center space-y-4 text-center mb-12">
+              <div className="inline-block rounded-full bg-purple-100 dark:bg-purple-900/30 px-4 py-1.5 text-sm font-medium text-purple-700 dark:text-purple-300">
+                Pricing
+              </div>
+              <h2 className="text-3xl font-bold tracking-tighter sm:text-5xl">Flexible plans for teams of all sizes</h2>
+              <p className="max-w-[900px] text-gray-600 md:text-xl/relaxed lg:text-base/relaxed xl:text-xl/relaxed dark:text-gray-400">
+                Choose a plan that works for you. All plans come with our core features and amazing support.
+              </p>
+            </div>
+            <div className="grid grid-cols-1 gap-8 lg:grid-cols-3 lg:items-start">
+              {pricingPlans.map(plan => (
+                <div key={plan.name} className={`relative flex flex-col rounded-2xl border bg-white dark:bg-gray-900/50 shadow-lg ${plan.popular ? 'border-blue-500 border-2' : 'border-gray-200 dark:border-gray-800'}`}>
+                  {plan.popular && (
+                    <div className="absolute top-0 -translate-y-1/2 left-1/2 -translate-x-1/2">
+                      <div className="inline-block rounded-full bg-blue-600 px-4 py-1 text-sm font-medium text-white">
+                        Most Popular
+                      </div>
+                    </div>
+                  )}
+                  <div className="p-8">
+                    <h3 className="text-2xl font-bold">{plan.name}</h3>
+                    <p className="mt-2 text-gray-500 dark:text-gray-400">{plan.description}</p>
+                    <div className="mt-6">
+                      <span className="text-4xl font-bold">{plan.price}</span>
+                      <span className="text-sm font-medium text-gray-500 dark:text-gray-400">{plan.pricePeriod}</span>
+                    </div>
+                    <Link href="/dashboard" className="w-full mt-6 block">
+                       <Button 
+                         className={`w-full ${plan.buttonVariant === 'default' ? 'bg-gradient-to-r from-blue-600 to-purple-600 text-white shadow-lg hover:shadow-xl' : ''}`} 
+                         variant={plan.buttonVariant === 'default' ? 'default' : 'outline'}
+                        >
+                         {plan.buttonText}
+                       </Button>
+                    </Link>
+                  </div>
+                  <div className="p-8 border-t border-gray-200 dark:border-gray-800 flex-1">
+                    <ul className="space-y-4">
+                      {plan.features.map(feature => (
+                        <li key={feature} className="flex items-center">
+                          <CheckCircle className="h-5 w-5 text-green-500 mr-3" />
+                          <span className="text-gray-600 dark:text-gray-300">{feature}</span>
+                        </li>
+                      ))}
+                    </ul>
                   </div>
                 </div>
               ))}
