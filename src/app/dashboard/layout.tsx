@@ -6,6 +6,7 @@ import {
   SidebarHeader,
   SidebarContent,
   SidebarFooter,
+  SidebarInset,
 } from '@/components/ui/sidebar';
 import { MainNav } from '@/components/layout/main-nav';
 import { Header } from '@/components/layout/header';
