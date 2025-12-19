@@ -19,8 +19,27 @@ import {
   createUserWithEmailAndPassword,
 } from 'firebase/auth';
 import { useRouter } from 'next/navigation';
-import { Users } from 'lucide-react';
+import { Users, ArrowLeft } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+
+const departmentsAndRoles = {
+  Engineering: ['Frontend Developer', 'Backend Developer', 'QA Engineer', 'DevOps Engineer'],
+  Sales: ['Account Executive', 'Sales Development Rep', 'Sales Manager'],
+  Marketing: ['Marketing Specialist', 'Content Creator', 'SEO Analyst'],
+  HR: ['HR Generalist', 'Recruiter', 'HR Manager'],
+  Design: ['UX/UI Designer', 'Graphic Designer', 'Product Designer'],
+  Finance: ['Accountant', 'Financial Analyst'],
+};
+
+type Department = keyof typeof departmentsAndRoles;
 
 export default function LoginPage() {
   const [email, setEmail] = useState('');
@@ -30,24 +49,250 @@ export default function LoginPage() {
   const { user, isUserLoading } = useUser();
   const router = useRouter();
 
+  // Sign-up state
+  const [signupStep, setSignupStep] = useState(1);
+  const [otp, setOtp] = useState('');
+  const [firstName, setFirstName] = useState('');
+  const [lastName, setLastName] = useState('');
+  const [gender, setGender] = useState('');
+  const [department, setDepartment] = useState<Department | ''>('');
+  const [role, setRole] = useState('');
+
   useEffect(() => {
     if (user && !isUserLoading) {
       router.push('/dashboard');
     }
   }, [user, isUserLoading, router]);
 
-  const handleAuthAction = async (action: 'signIn' | 'signUp') => {
+  const handleSignIn = async () => {
     setError(null);
     if (!auth) return;
     try {
-      if (action === 'signIn') {
-        await signInWithEmailAndPassword(auth, email, password);
-      } else {
-        await createUserWithEmailAndPassword(auth, email, password);
-      }
+      await signInWithEmailAndPassword(auth, email, password);
       router.push('/dashboard');
     } catch (e: any) {
       setError(e.message);
+    }
+  };
+
+  const handleSendOtp = () => {
+    if (email && password) {
+      // In a real app, you would integrate with an OTP service here.
+      // For this simulation, we'll just move to the next step.
+      setError(null);
+      setSignupStep(2);
+    } else {
+      setError('Please enter a valid email and password.');
+    }
+  };
+  
+  const handleVerifyOtp = () => {
+     if (otp) { // Simple check for simulation
+       setError(null);
+       setSignupStep(3);
+     } else {
+       setError('Please enter the OTP.');
+     }
+  };
+
+  const handleDetailsSubmit = () => {
+    if (firstName && lastName && gender) {
+      setError(null);
+      setSignupStep(4);
+    } else {
+      setError('Please fill out all your details.');
+    }
+  };
+  
+  const handleSignUp = async () => {
+    setError(null);
+    if (!auth || !department || !role) {
+        setError("Please select your department and role.");
+        return;
+    }
+    try {
+      // This is where all the collected data would be used to create the user
+      // and potentially save their profile to Firestore.
+      await createUserWithEmailAndPassword(auth, email, password);
+      // You would then typically create a user document in Firestore with the extra details.
+      router.push('/dashboard');
+    } catch (e: any) {
+      setError(e.message);
+    }
+  };
+  
+  const renderSignUpSteps = () => {
+    switch(signupStep) {
+      case 1: // Email and Password
+        return (
+          <>
+            <CardHeader>
+              <CardTitle className="text-2xl">Sign Up</CardTitle>
+              <CardDescription>
+                Create an account to get started. We'll send you a code to verify your email.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="grid gap-4">
+              <div className="grid gap-2">
+                <Label htmlFor="email-signup">Email</Label>
+                <Input
+                  id="email-signup"
+                  type="email"
+                  placeholder="m@example.com"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                />
+              </div>
+              <div className="grid gap-2">
+                <Label htmlFor="password-signup">Password</Label>
+                <Input
+                  id="password-signup"
+                  type="password"
+                  placeholder="••••••••"
+                  required
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                />
+              </div>
+              {error && <p className="text-sm text-destructive">{error}</p>}
+            </CardContent>
+            <CardFooter>
+              <Button onClick={handleSendOtp} className="w-full">
+                Send OTP
+              </Button>
+            </CardFooter>
+          </>
+        );
+      case 2: // OTP Verification
+        return (
+            <>
+              <CardHeader>
+                <Button variant="ghost" size="sm" className="w-fit p-0 h-auto" onClick={() => setSignupStep(1)}><ArrowLeft className="mr-2 h-4 w-4" /> Go Back</Button>
+                <CardTitle className="text-2xl">Verify Your Email</CardTitle>
+                <CardDescription>
+                  Enter the code we sent to {email}.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="grid gap-4">
+                <div className="grid gap-2">
+                  <Label htmlFor="otp">One-Time Password</Label>
+                  <Input
+                    id="otp"
+                    type="text"
+                    placeholder="123456"
+                    required
+                    value={otp}
+                    onChange={(e) => setOtp(e.target.value)}
+                  />
+                </div>
+                {error && <p className="text-sm text-destructive">{error}</p>}
+              </CardContent>
+              <CardFooter>
+                <Button onClick={handleVerifyOtp} className="w-full">
+                  Verify & Continue
+                </Button>
+              </CardFooter>
+            </>
+        );
+      case 3: // User Details
+          return (
+            <>
+              <CardHeader>
+                 <Button variant="ghost" size="sm" className="w-fit p-0 h-auto" onClick={() => setSignupStep(2)}><ArrowLeft className="mr-2 h-4 w-4" /> Go Back</Button>
+                <CardTitle className="text-2xl">Tell Us About Yourself</CardTitle>
+                <CardDescription>
+                  Let's get your profile set up.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="grid gap-4">
+                <div className="grid grid-cols-2 gap-4">
+                    <div className="grid gap-2">
+                        <Label htmlFor="first-name">First Name</Label>
+                        <Input id="first-name" placeholder="Alex" required value={firstName} onChange={(e) => setFirstName(e.target.value)} />
+                    </div>
+                    <div className="grid gap-2">
+                        <Label htmlFor="last-name">Last Name</Label>
+                        <Input id="last-name" placeholder="Doe" required value={lastName} onChange={(e) => setLastName(e.target.value)} />
+                    </div>
+                </div>
+                <div className="grid gap-2">
+                    <Label>Gender</Label>
+                    <RadioGroup defaultValue={gender} onValueChange={setGender} className="flex gap-4 pt-2">
+                        <div className="flex items-center space-x-2">
+                            <RadioGroupItem value="male" id="male" />
+                            <Label htmlFor="male">Male</Label>
+                        </div>
+                        <div className="flex items-center space-x-2">
+                            <RadioGroupItem value="female" id="female" />
+                            <Label htmlFor="female">Female</Label>
+                        </div>
+                         <div className="flex items-center space-x-2">
+                            <RadioGroupItem value="other" id="other" />
+                            <Label htmlFor="other">Other</Label>
+                        </div>
+                    </RadioGroup>
+                </div>
+                {error && <p className="text-sm text-destructive">{error}</p>}
+              </CardContent>
+              <CardFooter>
+                <Button onClick={handleDetailsSubmit} className="w-full">
+                  Next
+                </Button>
+              </CardFooter>
+            </>
+          );
+      case 4: // Department and Role
+          return (
+             <>
+              <CardHeader>
+                <Button variant="ghost" size="sm" className="w-fit p-0 h-auto" onClick={() => setSignupStep(3)}><ArrowLeft className="mr-2 h-4 w-4" /> Go Back</Button>
+                <CardTitle className="text-2xl">What's Your Role?</CardTitle>
+                <CardDescription>
+                  This helps us customize your experience.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="grid gap-4">
+                <div className="grid gap-2">
+                    <Label htmlFor="department">Department</Label>
+                    <Select value={department} onValueChange={(value) => {
+                        setDepartment(value as Department);
+                        setRole(''); // Reset role when department changes
+                    }}>
+                        <SelectTrigger id="department">
+                            <SelectValue placeholder="Select a department" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            {Object.keys(departmentsAndRoles).map(dep => (
+                                <SelectItem key={dep} value={dep}>{dep}</SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                </div>
+                 {department && <div className="grid gap-2">
+                    <Label htmlFor="role">Role</Label>
+                    <Select value={role} onValueChange={setRole}>
+                        <SelectTrigger id="role">
+                            <SelectValue placeholder="Select a role" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            {departmentsAndRoles[department].map(role => (
+                                <SelectItem key={role} value={role}>{role}</SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                </div>}
+                {error && <p className="text-sm text-destructive">{error}</p>}
+              </CardContent>
+              <CardFooter>
+                <Button onClick={handleSignUp} className="w-full">
+                  Create Account
+                </Button>
+              </CardFooter>
+            </>
+          );
+      default:
+        return null;
     }
   };
 
@@ -119,47 +364,13 @@ export default function LoginPage() {
               {error && <p className="text-sm text-destructive">{error}</p>}
             </CardContent>
             <CardFooter>
-              <Button onClick={() => handleAuthAction('signIn')} className="w-full">
+              <Button onClick={handleSignIn} className="w-full">
                 Sign in
               </Button>
             </CardFooter>
           </TabsContent>
           <TabsContent value="signup">
-            <CardHeader>
-              <CardTitle className="text-2xl">Sign Up</CardTitle>
-              <CardDescription>
-                Create an account to get started with NukariHR.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="grid gap-4">
-              <div className="grid gap-2">
-                <Label htmlFor="email-signup">Email</Label>
-                <Input
-                  id="email-signup"
-                  type="email"
-                  placeholder="m@example.com"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                />
-              </div>
-              <div className="grid gap-2">
-                <Label htmlFor="password-signup">Password</Label>
-                <Input
-                  id="password-signup"
-                  type="password"
-                  required
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                />
-              </div>
-               {error && <p className="text-sm text-destructive">{error}</p>}
-            </CardContent>
-            <CardFooter>
-              <Button onClick={() => handleAuthAction('signUp')} className="w-full">
-                Create Account
-              </Button>
-            </CardFooter>
+            {renderSignUpSteps()}
           </TabsContent>
         </Tabs>
          <div className="px-6 pb-6 text-center text-xs text-gray-500">
@@ -177,3 +388,5 @@ export default function LoginPage() {
     </div>
   );
 }
+
+    
