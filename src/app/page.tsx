@@ -1,7 +1,53 @@
 import { Button } from '@/components/ui/button';
-import { ArrowRight, Zap, PlayCircle, Users } from 'lucide-react';
+import { ArrowRight, Zap, PlayCircle, Users, Clock, CalendarDays, BarChart, Shield } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
+
+const features = [
+  {
+    icon: <Users className="h-8 w-8 text-blue-500" />,
+    title: 'Employee Management',
+    description:
+      'Centralized employee database with detailed profiles, documents, and performance tracking.',
+    bgColor: 'bg-blue-100/50 dark:bg-blue-900/20',
+  },
+  {
+    icon: <Clock className="h-8 w-8 text-purple-500" />,
+    title: 'Time & Attendance',
+    description:
+      'Real-time attendance tracking with automated timesheets and overtime calculations.',
+    bgColor: 'bg-purple-100/50 dark:bg-purple-900/20',
+  },
+  {
+    icon: <CalendarDays className="h-8 w-8 text-indigo-500" />,
+    title: 'Leave Management',
+    description:
+      'Streamlined leave requests, approvals, and balance tracking with calendar integration.',
+      bgColor: 'bg-indigo-100/50 dark:bg-indigo-900/20',
+  },
+    {
+    icon: <BarChart className="h-8 w-8 text-green-500" />,
+    title: 'Reporting & Analytics',
+    description:
+      'Generate insightful reports on key HR metrics to make data-driven decisions.',
+      bgColor: 'bg-green-100/50 dark:bg-green-900/20',
+  },
+  {
+    icon: <Shield className="h-8 w-8 text-orange-500" />,
+    title: 'Compliance & Security',
+    description:
+      'Ensure compliance with labor laws and keep employee data secure with robust security features.',
+    bgColor: 'bg-orange-100/50 dark:bg-orange-900/20',
+  },
+  {
+    icon: <Zap className="h-8 w-8 text-pink-500" />,
+    title: 'Workflow Automation',
+    description:
+      'Automate repetitive HR tasks and create custom workflows to improve efficiency.',
+    bgColor: 'bg-pink-100/50 dark:bg-pink-900/20',
+  },
+];
+
 
 export default function LandingPage() {
   return (
@@ -14,7 +60,7 @@ export default function LandingPage() {
           <span className="ml-3 text-xl font-bold tracking-tight text-gray-900 dark:text-white">NukariHR</span>
         </Link>
         <nav className="ml-auto hidden lg:flex gap-6 items-center">
-          <Link href="#" className="text-sm font-medium text-gray-600 dark:text-gray-300 hover:text-black dark:hover:text-white transition-colors" prefetch={false}>
+          <Link href="#features" className="text-sm font-medium text-gray-600 dark:text-gray-300 hover:text-black dark:hover:text-white transition-colors" prefetch={false}>
             Features
           </Link>
           <Link href="#" className="text-sm font-medium text-gray-600 dark:text-gray-300 hover:text-black dark:hover:text-white transition-colors" prefetch={false}>
@@ -98,6 +144,31 @@ export default function LandingPage() {
                     Preview
                   </div>
               </div>
+            </div>
+          </div>
+        </section>
+        <section id="features" className="w-full py-20 md:py-32 bg-white dark:bg-gray-950">
+          <div className="container px-4 md:px-6">
+            <div className="flex flex-col items-center justify-center space-y-4 text-center">
+              <div className="space-y-2">
+                <h2 className="text-3xl font-bold tracking-tighter sm:text-5xl">Everything you need to manage your team</h2>
+                <p className="max-w-[900px] text-gray-600 md:text-xl/relaxed lg:text-base/relaxed xl:text-xl/relaxed dark:text-gray-400">
+                  Powerful features that make HR management effortless
+                </p>
+              </div>
+            </div>
+            <div className="mx-auto grid max-w-5xl items-start gap-8 sm:grid-cols-2 md:gap-12 lg:max-w-none lg:grid-cols-3 pt-12">
+              {features.map((feature, index) => (
+                <div key={index} className="flex flex-col gap-4 rounded-lg border border-gray-200 dark:border-gray-800 p-6 shadow-sm hover:shadow-lg transition-shadow duration-300">
+                  <div className={`flex items-center justify-center w-14 h-14 rounded-lg ${feature.bgColor}`}>
+                    {feature.icon}
+                  </div>
+                  <div className="grid gap-1">
+                    <h3 className="text-lg font-bold">{feature.title}</h3>
+                    <p className="text-sm text-gray-500 dark:text-gray-400">{feature.description}</p>
+                  </div>
+                </div>
+              ))}
             </div>
           </div>
         </section>
