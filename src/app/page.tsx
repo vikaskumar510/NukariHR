@@ -1,171 +1,117 @@
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import {
-  Users,
-  CalendarPlus,
-  ClipboardList,
-  TrendingUp,
-  User,
-  CheckCircle,
-  ChevronRight,
-} from 'lucide-react';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Badge } from '@/components/ui/badge';
-import { employees, timeOffRequests, onboardingTasks } from '@/lib/data';
+import { ArrowRight, Zap, PlayCircle } from 'lucide-react';
+import Image from 'next/image';
 import Link from 'next/link';
-import { Progress } from '@/components/ui/progress';
 
-export default function Dashboard() {
-  const newHires = employees.filter(
-    (e) => e.onboardingStatus !== 'Completed'
-  );
-  const recentRequests = timeOffRequests.slice(0, 3);
-
-  const getOnboardingProgress = (employeeId: string) => {
-    const tasks = onboardingTasks[employeeId] || [];
-    if (tasks.length === 0) return 0;
-    const completedTasks = tasks.filter((t) => t.completed).length;
-    return (completedTasks / tasks.length) * 100;
-  };
-
+export default function LandingPage() {
   return (
-    <div className="flex-1 space-y-4 p-4 md:p-8 pt-6">
-      <div className="flex items-center justify-between space-y-2">
-        <h2 className="text-3xl font-bold tracking-tight">Dashboard</h2>
-      </div>
-      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">
-              Total Employees
-            </CardTitle>
-            <Users className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{employees.length}</div>
-            <p className="text-xs text-muted-foreground">
-              +2 this month
-            </p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">
-              Onboarding
-            </CardTitle>
-            <ClipboardList className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{newHires.length}</div>
-            <p className="text-xs text-muted-foreground">
-              New hires to onboard
-            </p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Pending Time Off</CardTitle>
-            <CalendarPlus className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{timeOffRequests.filter(r => r.status === 'Pending').length}</div>
-            <p className="text-xs text-muted-foreground">
-              requests need approval
-            </p>
-          </CardContent>
-        </Card>
-         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Performance Reviews</CardTitle>
-            <TrendingUp className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">5</div>
-            <p className="text-xs text-muted-foreground">
-              reviews scheduled for Q3
-            </p>
-          </CardContent>
-        </Card>
-      </div>
-      <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-7">
-        <Card className="lg:col-span-4">
-          <CardHeader>
-            <CardTitle>Onboarding New Hires</CardTitle>
-            <CardDescription>
-              Tracking progress for employees currently in the onboarding process.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-             {newHires.length > 0 ? (newHires.map((employee) => {
-              const progress = getOnboardingProgress(employee.id);
-              return (
-              <Link href="/onboarding" key={employee.id}>
-                <div className="flex items-center space-x-4 p-2 rounded-lg hover:bg-accent transition-colors">
-                  <Avatar>
-                    <AvatarImage src={employee.avatarUrl} alt={employee.name} data-ai-hint="person face" />
-                    <AvatarFallback>{employee.name.charAt(0)}</AvatarFallback>
-                  </Avatar>
-                  <div className="flex-1">
-                    <p className="font-medium">{employee.name}</p>
-                    <p className="text-sm text-muted-foreground">{employee.title}</p>
-                  </div>
-                  <div className="w-32">
-                    <div className="flex justify-between text-xs text-muted-foreground mb-1">
-                      <span>Progress</span>
-                      <span>{Math.round(progress)}%</span>
-                    </div>
-                    <Progress value={progress} className="h-2" />
-                  </div>
-                  <ChevronRight className="h-5 w-5 text-muted-foreground" />
+    <div className="flex flex-col min-h-screen">
+      <header className="px-4 lg:px-6 h-16 flex items-center bg-white/80 backdrop-blur-sm fixed top-0 w-full z-50">
+        <Link href="#" className="flex items-center justify-center" prefetch={false}>
+          <svg
+            width="32"
+            height="32"
+            viewBox="0 0 32 32"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+            className="text-primary"
+          >
+            <path
+              d="M16 4C9.372 4 4 9.372 4 16C4 22.628 9.372 28 16 28C22.628 28 28 22.628 28 16C28 9.372 22.628 4 16 4Z"
+              fill="currentColor"
+              fillOpacity="0.1"
+            />
+            <path
+              d="M14.5 11C14.5 10.172 15.172 9.5 16 9.5C16.828 9.5 17.5 10.172 17.5 11V14.5H21C21.828 14.5 22.5 15.172 22.5 16C22.5 16.828 21.828 17.5 21 17.5H17.5V21C17.5 21.828 16.828 22.5 16 22.5C15.172 22.5 14.5 21.828 14.5 21V17.5H11C10.172 17.5 9.5 16.828 9.5 16C9.5 15.172 10.172 14.5 11 14.5H14.5V11Z"
+              fill="currentColor"
+            />
+          </svg>
+          <span className="ml-2 text-lg font-bold">NukariHR</span>
+        </Link>
+        <nav className="ml-auto flex gap-4 sm:gap-6 items-center">
+          <Link href="#" className="text-sm font-medium hover:underline underline-offset-4" prefetch={false}>
+            Features
+          </Link>
+          <Link href="#" className="text-sm font-medium hover:underline underline-offset-4" prefetch={false}>
+            Pricing
+          </Link>
+          <Link href="#" className="text-sm font-medium hover:underline underline-offset-4" prefetch={false}>
+            About
+          </Link>
+          <Link href="/login" className="text-sm font-medium hover:underline underline-offset-4" prefetch={false}>
+            Sign In
+          </Link>
+          <Link href="/dashboard">
+            <Button className="bg-primary hover:bg-primary/90 text-primary-foreground rounded-full px-6 shadow-lg transition-transform transform hover:scale-105">
+              Get Started
+            </Button>
+          </Link>
+        </nav>
+      </header>
+      <main className="flex-1">
+        <section className="w-full py-20 md:py-32 lg:py-40 xl:py-48 bg-gray-50/50">
+          <div className="container px-4 md:px-6">
+            <div className="grid gap-6 lg:grid-cols-2 lg:gap-16">
+              <div className="flex flex-col justify-center space-y-6">
+                <div className="inline-block rounded-full bg-blue-100 px-4 py-1 text-sm font-medium text-primary">
+                  <Zap className="w-4 h-4 inline-block mr-2" />
+                  Lightning-fast HR Management
                 </div>
-              </Link>
-            )})) : (
-              <div className="flex flex-col items-center justify-center text-center p-8 border-2 border-dashed rounded-lg">
-                <CheckCircle className="w-12 h-12 text-green-500 mb-4" />
-                <p className="font-semibold">All New Hires Onboarded!</p>
-                <p className="text-sm text-muted-foreground">No pending onboarding processes at the moment.</p>
+                <h1 className="text-4xl font-bold tracking-tighter sm:text-5xl md:text-6xl lg:text-7xl">
+                  Modern HR for <br />
+                  <span
+                    className="bg-gradient-to-r from-blue-500 to-purple-600 text-transparent bg-clip-text"
+                  >
+                    Modern Teams
+                  </span>
+                </h1>
+                <p className="max-w-[600px] text-gray-600 md:text-xl">
+                  NukariHR combines the power of leading HR platforms with blazing speed and innovative features. Manage
+                  your entire workforce from one beautiful, intuitive interface.
+                </p>
+                <div className="flex flex-col gap-4 sm:flex-row">
+                  <Link href="/dashboard">
+                    <Button size="lg" className="w-full sm:w-auto bg-gradient-to-r from-blue-500 to-purple-600 text-white rounded-full shadow-lg hover:shadow-xl transition-shadow">
+                      Start Free Trial <ArrowRight className="ml-2 h-5 w-5" />
+                    </Button>
+                  </Link>
+                  <Button size="lg" variant="outline" className="w-full sm:w-auto rounded-full border-gray-300 hover:bg-gray-100">
+                    <PlayCircle className="mr-2 h-5 w-5" /> Watch Demo
+                  </Button>
+                </div>
+                <div className="flex items-center gap-8 pt-6">
+                  <div className="text-center">
+                    <div className="font-bold text-2xl text-blue-600">10,000+</div>
+                    <div className="text-sm text-gray-500">Active Users</div>
+                  </div>
+                  <div className="text-center">
+                    <div className="font-bold text-2xl text-blue-600">99.9%</div>
+                    <div className="text-sm text-gray-500">Uptime</div>
+                  </div>
+                  <div className="text-center">
+                    <div className="font-bold text-2xl text-blue-600">4.9/5</div>
+                    <div className="text-sm text-gray-500">Rating</div>
+                  </div>
+                </div>
               </div>
-            )}
-          </CardContent>
-        </Card>
-        <Card className="lg:col-span-3">
-          <CardHeader>
-            <CardTitle>Recent Time-Off Requests</CardTitle>
-            <CardDescription>
-              A quick look at the latest leave requests.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            {recentRequests.map((request) => {
-               const employee = employees.find(e => e.id === request.employeeId);
-               return (
-                <div key={request.id} className="flex items-center space-x-4">
-                  <Avatar>
-                    <AvatarImage src={employee?.avatarUrl} alt={employee?.name} data-ai-hint="person face"/>
-                    <AvatarFallback>{employee?.name.charAt(0)}</AvatarFallback>
-                  </Avatar>
-                  <div>
-                    <p className="font-medium">{employee?.name}</p>
-                    <p className="text-sm text-muted-foreground">{request.type} &middot; {request.startDate} - {request.endDate}</p>
+              <div className="relative flex items-center justify-center p-4">
+                 <div className="absolute inset-0 bg-gradient-to-br from-blue-400 to-purple-500 rounded-3xl transform -rotate-3 transition-transform duration-500 hover:rotate-0"></div>
+                 <Image
+                    src="https://picsum.photos/seed/hr-team/600/400"
+                    width="600"
+                    height="400"
+                    alt="Hero"
+                    className="relative rounded-2xl object-cover shadow-2xl"
+                    data-ai-hint="team working office"
+                  />
+                  <div className="absolute top-4 left-4 bg-white/80 backdrop-blur-sm px-3 py-1 rounded-full text-sm font-medium">
+                    Preview
                   </div>
-                  <div className="ml-auto">
-                    <Badge variant={request.status === 'Approved' ? 'default' : request.status === 'Pending' ? 'secondary' : 'destructive'} className="capitalize">{request.status.toLowerCase()}</Badge>
-                  </div>
-                </div>
-               )
-            })}
-             <Link href="/time-off" className="!mt-6">
-                <Button className="w-full" variant="outline">View All Requests</Button>
-             </Link>
-          </CardContent>
-        </Card>
-      </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
     </div>
-  );
+  )
 }
