@@ -234,44 +234,46 @@ export default function LandingPage() {
                 Choose a plan that works for you. All plans come with our core features and amazing support.
               </p>
             </div>
-            <div className="grid grid-cols-1 gap-8 lg:grid-cols-3 lg:items-start">
-              {pricingPlans.map(plan => (
-                <div key={plan.name} className={`relative flex flex-col rounded-2xl border bg-white dark:bg-gray-900/50 shadow-lg ${plan.popular ? 'border-blue-500 border-2' : 'border-gray-200 dark:border-gray-800'}`}>
-                  {plan.popular && (
-                    <div className="absolute top-0 -translate-y-1/2 left-1/2 -translate-x-1/2">
-                      <div className="inline-block rounded-full bg-blue-600 px-4 py-1 text-sm font-medium text-white">
-                        Most Popular
-                      </div>
+            <div className="mx-auto max-w-5xl">
+                <div className="grid grid-cols-1 gap-8 md:grid-cols-3 md:items-start">
+                {pricingPlans.map(plan => (
+                    <div key={plan.name} className={`relative flex flex-col rounded-2xl border bg-white dark:bg-gray-900/50 shadow-lg ${plan.popular ? 'border-blue-500 border-2' : 'border-gray-200 dark:border-gray-800'}`}>
+                    {plan.popular && (
+                        <div className="absolute top-0 -translate-y-1/2 left-1/2 -translate-x-1/2">
+                        <div className="inline-block rounded-full bg-blue-600 px-4 py-1 text-sm font-medium text-white">
+                            Most Popular
+                        </div>
+                        </div>
+                    )}
+                    <div className="p-6">
+                        <h3 className="text-xl font-bold">{plan.name}</h3>
+                        <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">{plan.description}</p>
+                        <div className="mt-4">
+                        <span className="text-3xl font-bold">{plan.price}</span>
+                        <span className="text-xs font-medium text-gray-500 dark:text-gray-400">{plan.pricePeriod}</span>
+                        </div>
+                        <Link href="/dashboard" className="w-full mt-6 block">
+                        <Button 
+                            className={`w-full ${plan.buttonVariant === 'default' ? 'bg-gradient-to-r from-blue-600 to-purple-600 text-white shadow-lg hover:shadow-xl' : ''}`} 
+                            variant={plan.buttonVariant === 'default' ? 'default' : 'outline'}
+                            >
+                            {plan.buttonText}
+                        </Button>
+                        </Link>
                     </div>
-                  )}
-                  <div className="p-8">
-                    <h3 className="text-2xl font-bold">{plan.name}</h3>
-                    <p className="mt-2 text-gray-500 dark:text-gray-400">{plan.description}</p>
-                    <div className="mt-6">
-                      <span className="text-4xl font-bold">{plan.price}</span>
-                      <span className="text-sm font-medium text-gray-500 dark:text-gray-400">{plan.pricePeriod}</span>
+                    <div className="p-6 border-t border-gray-200 dark:border-gray-800 flex-1">
+                        <ul className="space-y-3 text-sm">
+                        {plan.features.map(feature => (
+                            <li key={feature} className="flex items-center">
+                            <CheckCircle className="h-4 w-4 text-green-500 mr-2" />
+                            <span className="text-gray-600 dark:text-gray-300">{feature}</span>
+                            </li>
+                        ))}
+                        </ul>
                     </div>
-                    <Link href="/dashboard" className="w-full mt-6 block">
-                       <Button 
-                         className={`w-full ${plan.buttonVariant === 'default' ? 'bg-gradient-to-r from-blue-600 to-purple-600 text-white shadow-lg hover:shadow-xl' : ''}`} 
-                         variant={plan.buttonVariant === 'default' ? 'default' : 'outline'}
-                        >
-                         {plan.buttonText}
-                       </Button>
-                    </Link>
-                  </div>
-                  <div className="p-8 border-t border-gray-200 dark:border-gray-800 flex-1">
-                    <ul className="space-y-4">
-                      {plan.features.map(feature => (
-                        <li key={feature} className="flex items-center">
-                          <CheckCircle className="h-5 w-5 text-green-500 mr-3" />
-                          <span className="text-gray-600 dark:text-gray-300">{feature}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
+                    </div>
+                ))}
                 </div>
-              ))}
             </div>
           </div>
         </section>
