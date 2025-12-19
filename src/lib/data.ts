@@ -32,7 +32,7 @@ export type Document = {
   id: string;
   employeeId: string;
   name: string;
-  category: '10th Marksheet' | '12th Marksheet' | 'Graduation Certificate' | 'Resume' | 'ID Proof' | string;
+  category: string;
   uploadDate: string;
 }
 
@@ -46,6 +46,11 @@ export type Payslip = {
   netSalary: number;
   fileUrl: string;
 };
+
+export type Attendance = {
+  date: string; // YYYY-MM-DD
+  status: 'Present' | 'Absent' | 'Half-day' | 'On Leave';
+}
 
 export const employees: Employee[] = [
   {
@@ -239,3 +244,30 @@ export const payslips: Payslip[] = [
     { id: 'ps6', employeeId: '5', month: 'June', year: 2024, grossSalary: 5500, deductions: 750, netSalary: 4750, fileUrl: '#' },
     { id: 'ps7', employeeId: '6', month: 'June', year: 2024, grossSalary: 5800, deductions: 780, netSalary: 5020, fileUrl: '#' },
 ];
+
+const generateRandomAttendance = (employeeId: string, year: number, month: number): Attendance[] => {
+    const records: Attendance[] = [];
+    const daysInMonth = new Date(year, month, 0).getDate();
+    const statuses: Attendance['status'][] = ['Present', 'Present', 'Present', 'Present', 'Present', 'Absent', 'Half-day'];
+
+    for (let day = 1; day <= daysInMonth; day++) {
+        const date = new Date(year, month - 1, day);
+        const dayOfWeek = date.getDay();
+
+        if (dayOfWeek === 0 || dayOfWeek === 6) { // Skip weekends
+            continue;
+        }
+
+        const status = statuses[Math.floor(Math.random() * statuses.length)];
+        records.push({
+            date: date.toISOString().split('T')[0],
+            status,
+        });
+    }
+    return records;
+}
+
+export const attendanceData: Record<string, Attendance[]> = employees.reduce((acc, employee) => {
+    acc[employee.id] = generateRandomAttendance(employee.id, 2024, 7); // July 2024
+    return acc;
+}, {} as Record<string, Attendance[]>);

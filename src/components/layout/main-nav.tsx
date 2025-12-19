@@ -14,27 +14,46 @@ import {
   Contact,
   FileText,
   ReceiptText,
+  CalendarCheck,
 } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useUser } from '@/firebase';
+import { useMemo } from 'react';
+import { employees } from '@/lib/data';
 
 const navItems = [
-  { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { href: '/employees', label: 'Employees', icon: Users },
-  { href: '/time-off', label: 'Time Off', icon: CalendarClock },
-  { href: '/performance', label: 'Performance', icon: TrendingUp },
-  { href: '/onboarding', label: 'Onboarding', icon: ClipboardList },
-  { href: '/contacts', label: 'Contacts', icon: Contact },
-  { href: '/documents', label: 'Documents', icon: FileText },
-  { href: '/payslips', label: 'Payslips', icon: ReceiptText },
+  { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, roles: ['employee', 'manager', 'hr'] },
+  { href: '/employees', label: 'Employees', icon: Users, roles: ['employee', 'manager', 'hr'] },
+  { href: '/time-off', label: 'Time Off', icon: CalendarClock, roles: ['employee', 'manager', 'hr'] },
+  { href: '/performance', label: 'Performance', icon: TrendingUp, roles: ['employee', 'manager', 'hr'] },
+  { href: '/attendance', label: 'Attendance', icon: CalendarCheck, roles: ['employee', 'manager', 'hr'] },
+  { href: '/onboarding', label: 'Onboarding', icon: ClipboardList, roles: ['hr'] },
+  { href: '/contacts', label: 'Contacts', icon: Contact, roles: ['employee', 'manager', 'hr'] },
+  { href: '/documents', label: 'Documents', icon: FileText, roles: ['employee', 'manager', 'hr'] },
+  { href: '/payslips', label: 'Payslips', icon: ReceiptText, roles: ['employee', 'manager', 'hr'] },
 ];
+
+type UserRole = 'employee' | 'manager' | 'hr';
 
 export function MainNav() {
   const pathname = usePathname();
+  const { user } = useUser();
+
+  const userRole: UserRole = useMemo(() => {
+    if (!user) return 'employee';
+    const currentUserEmail = user.email || '';
+    const currentEmployee = employees.find(e => e.email === currentUserEmail);
+    if (currentEmployee?.department === 'HR') return 'hr';
+    if (currentEmployee?.title.includes('Manager') || currentEmployee?.title.includes('Director')) return 'manager';
+    return 'employee';
+  }, [user]);
 
   return (
     <SidebarMenu>
-      {navItems.map((item) => (
+      {navItems
+        .filter(item => item.roles.includes(userRole))
+        .map((item) => (
         <SidebarMenuItem key={item.href}>
           <Link href={item.href}>
             <SidebarMenuButton
