@@ -11,6 +11,7 @@ import {
   CalendarClock,
   TrendingUp,
   ClipboardList,
+  Contact,
 } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -21,6 +22,7 @@ const navItems = [
   { href: '/time-off', label: 'Time Off', icon: CalendarClock },
   { href: '/performance', label: 'Performance', icon: TrendingUp },
   { href: '/onboarding', label: 'Onboarding', icon: ClipboardList },
+  { href: '/contacts', label: 'Contacts', icon: Contact },
 ];
 
 export function MainNav() {
@@ -32,7 +34,7 @@ export function MainNav() {
         <SidebarMenuItem key={item.href}>
           <Link href={item.href}>
             <SidebarMenuButton
-              isActive={pathname === item.href}
+              isActive={pathname.startsWith(item.href)}
               tooltip={{ children: item.label }}
             >
               <item.icon />

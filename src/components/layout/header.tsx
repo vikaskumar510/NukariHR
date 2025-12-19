@@ -2,7 +2,7 @@
 
 import { SidebarTrigger } from '@/components/ui/sidebar';
 import { Input } from '../ui/input';
-import { Search, Bell } from 'lucide-react';
+import { Search, Bell, MessageSquare } from 'lucide-react';
 import { UserNav } from './user-nav';
 import { Button } from '../ui/button';
 import { usePathname } from 'next/navigation';
@@ -29,6 +29,11 @@ export function Header() {
       </div>
 
       <div className="flex items-center gap-2">
+        <Link href="/chat">
+          <Button variant="ghost" size="icon" aria-label="Chat Hub">
+            <MessageSquare className="h-5 w-5" />
+          </Button>
+        </Link>
         <Button variant="ghost" size="icon" aria-label="Notifications">
             <Bell className="h-5 w-5" />
         </Button>
