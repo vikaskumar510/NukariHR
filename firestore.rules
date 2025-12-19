@@ -158,5 +158,20 @@ service cloud.firestore {
       allow update: if isExistingOwner(employeeId) && isSubdocumentDataImmutable();
       allow delete: if isExistingOwner(employeeId);
     }
+    
+    /**
+     * @description Rules for an employee's payslips.
+     * @path /employees/{employeeId}/payslips/{payslipId}
+     * @allow (list) An authenticated user ('user_abc') can list their own payslips.
+     * @deny (list) A manager cannot list all payslips for their department. This must be done on a per-employee basis.
+     * @principle Enforces strict ownership. HR access must be handled by a Cloud Function with elevated privileges, not direct client access.
+     */
+    match /employees/{employeeId}/payslips/{payslipId} {
+      allow get: if isOwner(employeeId);
+      allow list: if isOwner(employeeId);
+      allow create: if false; // Should be created by a backend process
+      allow update: if false; // Should be immutable
+      allow delete: if false;
+    }
   }
 }

@@ -13,6 +13,7 @@ import {
   ClipboardList,
   Contact,
   FileText,
+  ReceiptText,
 } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -25,6 +26,7 @@ const navItems = [
   { href: '/onboarding', label: 'Onboarding', icon: ClipboardList },
   { href: '/contacts', label: 'Contacts', icon: Contact },
   { href: '/documents', label: 'Documents', icon: FileText },
+  { href: '/payslips', label: 'Payslips', icon: ReceiptText },
 ];
 
 export function MainNav() {

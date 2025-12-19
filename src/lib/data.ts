@@ -36,6 +36,17 @@ export type Document = {
   uploadDate: string;
 }
 
+export type Payslip = {
+  id: string;
+  employeeId: string;
+  month: string;
+  year: number;
+  grossSalary: number;
+  deductions: number;
+  netSalary: number;
+  fileUrl: string;
+};
+
 export const employees: Employee[] = [
   {
     id: '1',
@@ -217,4 +228,14 @@ export const documents: Document[] = [
     { id: 'doc3', employeeId: '1', name: 'Employee Handbook Acknowledgement', category: 'HR', uploadDate: '2023-01-16'},
     { id: 'doc4', employeeId: '2', name: 'Employment Agreement', category: 'Legal', uploadDate: '2022-11-20'},
     { id: 'doc5', employeeId: '2', name: 'W-4 (2022)', category: 'Payroll', uploadDate: '2022-11-21'},
+];
+
+export const payslips: Payslip[] = [
+    { id: 'ps1', employeeId: '1', month: 'June', year: 2024, grossSalary: 6000, deductions: 800, netSalary: 5200, fileUrl: '#' },
+    { id: 'ps2', employeeId: '1', month: 'May', year: 2024, grossSalary: 6000, deductions: 800, netSalary: 5200, fileUrl: '#' },
+    { id: 'ps3', employeeId: '2', month: 'June', year: 2024, grossSalary: 7500, deductions: 1200, netSalary: 6300, fileUrl: '#' },
+    { id: 'ps4', employeeId: '3', month: 'June', year: 2024, grossSalary: 9000, deductions: 1500, netSalary: 7500, fileUrl: '#' },
+    { id: 'ps5', employeeId: '4', month: 'June', year: 2024, grossSalary: 5000, deductions: 700, netSalary: 4300, fileUrl: '#' },
+    { id: 'ps6', employeeId: '5', month: 'June', year: 2024, grossSalary: 5500, deductions: 750, netSalary: 4750, fileUrl: '#' },
+    { id: 'ps7', employeeId: '6', month: 'June', year: 2024, grossSalary: 5800, deductions: 780, netSalary: 5020, fileUrl: '#' },
 ];
