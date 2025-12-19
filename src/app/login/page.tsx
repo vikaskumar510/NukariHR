@@ -52,6 +52,7 @@ export default function LoginPage() {
   // Common OTP state
   const [otp, setOtp] = useState('');
   const [otpSent, setOtpSent] = useState(false);
+  const [passwordLoginStep, setPasswordLoginStep] = useState(1);
 
   // Sign-up state
   const [signupStep, setSignupStep] = useState(1);
@@ -67,14 +68,33 @@ export default function LoginPage() {
     }
   }, [user, isUserLoading, router]);
 
-  const handleSignIn = async () => {
+  const handlePasswordSignInRequest = () => {
+    setError(null);
+    if (!email || !password) {
+        setError("Please enter your email and password.");
+        return;
+    }
+    // In a real app, you would verify credentials before sending OTP.
+    // For simulation, we'll just proceed to the OTP step.
+    console.log(`Sending OTP to ${email} for password login.`);
+    setPasswordLoginStep(2);
+  }
+
+  const handlePasswordSignInFinal = async () => {
     setError(null);
     if (!auth) return;
+    if (!otp) {
+        setError("Please enter the OTP.");
+        return;
+    }
+    // In a real app, you would verify the OTP here.
+    // For simulation, we'll now sign the user in with their original credentials.
     try {
       await signInWithEmailAndPassword(auth, email, password);
       router.push('/dashboard');
     } catch (e: any) {
       setError(e.message);
+      setPasswordLoginStep(1); // Go back to password step on error
     }
   };
 
@@ -151,10 +171,96 @@ export default function LoginPage() {
       // You would then typically create a user document in Firestore with the extra details.
       console.log("User created:", userCredential.user.uid);
       router.push('/dashboard');
-    } catch (e: any) {
+    } catch (e: any) => {
       setError(e.message);
     }
   };
+
+  const renderPasswordSignInSteps = () => {
+    switch(passwordLoginStep) {
+        case 1:
+            return (
+                <>
+                <CardHeader>
+                    <CardTitle className="text-2xl">Login</CardTitle>
+                    <CardDescription>
+                        Enter your email and password below to login to your account.
+                    </CardDescription>
+                </CardHeader>
+                <CardContent className="grid gap-4">
+                    <div className="grid gap-2">
+                    <Label htmlFor="email-signin">Email</Label>
+                    <Input
+                        id="email-signin"
+                        type="email"
+                        placeholder="m@example.com"
+                        required
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                    />
+                    </div>
+                    <div className="grid gap-2">
+                    <div className="flex items-center">
+                        <Label htmlFor="password-signin">Password</Label>
+                        <Link
+                        href="#"
+                        className="ml-auto inline-block text-sm underline"
+                        >
+                        Forgot your password?
+                        </Link>
+                    </div>
+                    <Input
+                        id="password-signin"
+                        type="password"
+                        required
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                    />
+                    </div>
+                    {error && <p className="text-sm text-destructive">{error}</p>}
+                </CardContent>
+                <CardFooter>
+                    <Button onClick={handlePasswordSignInRequest} className="w-full">
+                        Send OTP
+                    </Button>
+                </CardFooter>
+                </>
+            );
+        case 2:
+            return (
+                <>
+                <CardHeader>
+                    <Button variant="ghost" size="sm" className="w-fit p-0 h-auto" onClick={() => setPasswordLoginStep(1)}><ArrowLeft className="mr-2 h-4 w-4" /> Go Back</Button>
+                    <CardTitle className="text-2xl">Verify Your Identity</CardTitle>
+                    <CardDescription>
+                    For your security, please enter the code sent to {email}.
+                    </CardDescription>
+                </CardHeader>
+                <CardContent className="grid gap-4">
+                    <div className="grid gap-2">
+                    <Label htmlFor="otp-password">One-Time Password</Label>
+                    <Input
+                        id="otp-password"
+                        type="text"
+                        placeholder="123456"
+                        required
+                        value={otp}
+                        onChange={(e) => setOtp(e.target.value)}
+                    />
+                    </div>
+                    {error && <p className="text-sm text-destructive">{error}</p>}
+                </CardContent>
+                <CardFooter>
+                    <Button onClick={handlePasswordSignInFinal} className="w-full">
+                    Verify & Sign In
+                    </Button>
+                </CardFooter>
+                </>
+            );
+        default:
+            return null;
+    }
+  }
   
   const renderSignUpSteps = () => {
     switch(signupStep) {
@@ -335,6 +441,7 @@ export default function LoginPage() {
       setError(null);
       setOtp('');
       setOtpSent(false);
+      setPasswordLoginStep(1);
   }
 
   if (isUserLoading || user) {
@@ -363,53 +470,11 @@ export default function LoginPage() {
         <Tabs defaultValue="signin-password" onValueChange={handleTabChange} className="w-full">
           <TabsList className="grid w-full grid-cols-3">
             <TabsTrigger value="signin-password">Password</TabsTrigger>
-            <TabsTrigger value="signin-otp">Email &amp; OTP</TabsTrigger>
+            <TabsTrigger value="signin-otp">OTP Only</TabsTrigger>
             <TabsTrigger value="signup">Sign Up</TabsTrigger>
           </TabsList>
           <TabsContent value="signin-password">
-            <CardHeader>
-              <CardTitle className="text-2xl">Login</CardTitle>
-              <CardDescription>
-                Enter your email and password below to login to your account.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="grid gap-4">
-              <div className="grid gap-2">
-                <Label htmlFor="email-signin">Email</Label>
-                <Input
-                  id="email-signin"
-                  type="email"
-                  placeholder="m@example.com"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                />
-              </div>
-              <div className="grid gap-2">
-                <div className="flex items-center">
-                  <Label htmlFor="password-signin">Password</Label>
-                  <Link
-                    href="#"
-                    className="ml-auto inline-block text-sm underline"
-                  >
-                    Forgot your password?
-                  </Link>
-                </div>
-                <Input
-                  id="password-signin"
-                  type="password"
-                  required
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                />
-              </div>
-              {error && <p className="text-sm text-destructive">{error}</p>}
-            </CardContent>
-            <CardFooter>
-              <Button onClick={handleSignIn} className="w-full">
-                Sign in
-              </Button>
-            </CardFooter>
+            {renderPasswordSignInSteps()}
           </TabsContent>
            <TabsContent value="signin-otp">
             <CardHeader>
