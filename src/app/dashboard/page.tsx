@@ -22,7 +22,7 @@ import Link from 'next/link';
 import { Progress } from '@/components/ui/progress';
 import { useUser, useCollection, useFirestore, useMemoFirebase } from '@/firebase';
 import { useMemo } from 'react';
-import { collection, query, where, collectionGroup } from 'firebase/firestore';
+import { collection, query, where, getDocs } from 'firebase/firestore';
 
 type UserRole = 'employee' | 'manager' | 'hr';
 
@@ -36,14 +36,6 @@ export default function Dashboard() {
   }, [firestore]);
   const { data: employees, isLoading: isLoadingEmployees } = useCollection(employeesQuery);
 
-  const timeOffRequestsQuery = useMemoFirebase(() => {
-    if (!firestore) return null;
-    // This is potentially insecure for non-HR roles if rules are not set up for collectionGroup queries.
-    // Assuming HR has access. For other roles, we filter client-side.
-    return query(collectionGroup(firestore, 'timeOffRequests'));
-  }, [firestore]);
-  const { data: timeOffRequests, isLoading: isLoadingRequests } = useCollection(timeOffRequestsQuery);
-
   const { userRole, currentUser } = useMemo(() => {
     if (!user || !employees) return { userRole: 'employee' as UserRole, currentUser: null };
 
@@ -56,12 +48,63 @@ export default function Dashboard() {
     
     return { userRole: role, currentUser: employee };
   }, [user, employees]);
-  
+
   const onboardingTasksQuery = useMemoFirebase(() => {
     if (!firestore || !currentUser) return null;
     return collection(firestore, 'employees', currentUser.id, 'onboardingTasks');
   }, [firestore, currentUser]);
   const { data: onboardingTasks, isLoading: isLoadingTasks } = useCollection(onboardingTasksQuery);
+  
+    const timeOffRequestsQuery = useMemoFirebase(() => {
+        if (!firestore) return null;
+        if (userRole === 'employee' && currentUser) {
+            return collection(firestore, 'employees', currentUser.id, 'timeOffRequests');
+        }
+        // For managers and HR, we will fetch per-employee and aggregate
+        return null;
+    }, [firestore, userRole, currentUser]);
+
+    const { data: directTimeOffRequests, isLoading: isLoadingDirectRequests } = useCollection(timeOffRequestsQuery);
+    
+    const { data: aggregatedTimeOffRequests, isLoading: isLoadingAggregatedRequests } = useCollection(
+        useMemoFirebase(() => {
+            if (!firestore || !employees || (userRole !== 'hr' && userRole !== 'manager')) return null;
+
+            const relevantEmployees =
+                userRole === 'hr'
+                    ? employees
+                    : employees.filter(e => e.department === currentUser?.department);
+
+            const fetchAllRequests = async () => {
+                const allRequests: any[] = [];
+                for (const emp of relevantEmployees) {
+                    const requestsRef = collection(firestore, 'employees', emp.id, 'timeOffRequests');
+                    const requestsSnap = await getDocs(requestsRef);
+                    requestsSnap.forEach(doc => {
+                        allRequests.push({ ...doc.data(), id: doc.id });
+                    });
+                }
+                return allRequests;
+            };
+
+            // This is a bit of a hack to use useCollection for an async operation
+            // A proper implementation might use a dedicated state management for this
+            const promise = fetchAllRequests();
+            const wrapper = {
+                onSnapshot: (callback: (snapshot: { docs: any[] }) => void) => {
+                    promise.then(data => callback({ docs: data.map(d => ({ id: d.id, data: () => d })) }));
+                    return () => {}; // Unsubscribe
+                },
+                __memo: true,
+                type: 'collection',
+            };
+            return wrapper as any;
+
+        }, [firestore, employees, userRole, currentUser])
+    );
+
+    const timeOffRequests = userRole === 'employee' ? directTimeOffRequests : aggregatedTimeOffRequests;
+    const isLoadingRequests = userRole === 'employee' ? isLoadingDirectRequests : isLoadingAggregatedRequests;
 
 
   const newHires = useMemo(() => employees?.filter(
@@ -70,15 +113,9 @@ export default function Dashboard() {
 
   const recentRequests = useMemo(() => {
       if (!timeOffRequests) return [];
-      if (userRole === 'employee') {
-          return timeOffRequests.filter(r => r.employeeId === currentUser?.id).slice(0, 3);
-      }
-      if (userRole === 'manager') {
-          const departmentEmployeeIds = employees?.filter(e => e.department === currentUser?.department).map(e => e.id);
-          return timeOffRequests.filter(r => departmentEmployeeIds?.includes(r.employeeId)).slice(0,3);
-      }
-      return timeOffRequests?.slice(0, 3) || []
-    }, [timeOffRequests, userRole, currentUser, employees]);
+      // Already filtered by role in the query/fetching logic
+      return timeOffRequests.slice(0, 3);
+    }, [timeOffRequests]);
 
   const getOnboardingProgress = (employeeId: string) => {
     // This part is tricky with subcollections for all users.
@@ -93,15 +130,9 @@ export default function Dashboard() {
   
   const pendingRequestsCount = useMemo(() => {
       if (!timeOffRequests) return 0;
-       if (userRole === 'manager') {
-          const departmentEmployeeIds = employees?.filter(e => e.department === currentUser?.department).map(e => e.id);
-          return timeOffRequests.filter(r => departmentEmployeeIds?.includes(r.employeeId) && r.status === 'Pending').length;
-      }
-      if (userRole === 'hr') {
-        return timeOffRequests.filter((r: any) => r.status === 'Pending').length;
-      }
-      return 0;
-  }, [timeOffRequests, userRole, currentUser, employees]);
+      // This will count pending requests from the already filtered list.
+      return timeOffRequests.filter((r: any) => r.status === 'Pending').length;
+  }, [timeOffRequests]);
 
   if (isLoadingEmployees || isLoadingRequests || isLoadingTasks) {
     return <div className="flex h-screen items-center justify-center">Loading Dashboard...</div>;
@@ -123,7 +154,7 @@ export default function Dashboard() {
           <CardContent>
             <div className="text-2xl font-bold">{employees?.length || 0}</div>
             <p className="text-xs text-muted-foreground">
-              +2 this month
+              in your company
             </p>
           </CardContent>
         </Card>
@@ -213,7 +244,7 @@ export default function Dashboard() {
               </CardContent>
             </Card>
         }
-        <Card className={(userRole === 'hr') ? "lg:col-span-3" : "lg:col-span-7"}>
+        <Card className={(userRole === 'hr' || userRole === 'manager') ? "lg:col-span-3" : "lg:col-span-7"}>
           <CardHeader>
             <CardTitle>Recent Time-Off Requests</CardTitle>
             <CardDescription>
