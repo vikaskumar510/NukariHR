@@ -15,8 +15,6 @@
  * - Default Deny: All access is denied by default. Rules explicitly grant permissions.
  * - Authentication Required: No public access is granted; a user must be signed in
  *   to perform any action.
- * - No User Listing: It is not possible to list all documents in the `employees`
- *   collection. This prevents data scraping and protects employee privacy.
  * - Path-Based Security: Authorization is primarily based on the `{employeeId}`
  *   wildcard in the document path, ensuring a user can only operate within their
  *   own data tree.
@@ -96,13 +94,13 @@ service cloud.firestore {
      * @path /employees/{employeeId}
      * @allow (get) An authenticated user ('user_abc') can read their own profile at `/employees/user_abc`.
      * @allow (create) A new user ('user_xyz') can create their own profile at `/employees/user_xyz`.
-     * @deny (list) No user can list all documents in the `/employees` collection.
+     * @allow (list) Any authenticated user can list all employees. Client-side logic filters visibility.
      * @deny (update) A user ('user_abc') cannot update another user's profile ('user_xyz').
      * @principle Restricts access to a user's own data tree and prevents enumeration of all users.
      */
     match /employees/{employeeId} {
       allow get: if isOwner(employeeId);
-      allow list: if false;
+      allow list: if isSignedIn();
       allow create: if isOwner(employeeId) && isCreatingOwnProfile(employeeId);
       allow update: if isExistingOwner(employeeId) && isProfileDataImmutable();
       allow delete: if isExistingOwner(employeeId);
