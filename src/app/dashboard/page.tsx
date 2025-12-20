@@ -22,7 +22,7 @@ import Link from 'next/link';
 import { Progress } from '@/components/ui/progress';
 import { useUser, useCollection, useFirestore, useMemoFirebase } from '@/firebase';
 import { useMemo, useState, useEffect } from 'react';
-import { collection, query, where, getDocs } from 'firebase/firestore';
+import { collection, query, where, getDocs, Query } from 'firebase/firestore';
 
 type UserRole = 'employee' | 'manager' | 'hr';
 
@@ -55,7 +55,7 @@ export default function Dashboard() {
   }, [firestore, currentUser]);
   const { data: onboardingTasks, isLoading: isLoadingTasks } = useCollection(onboardingTasksQuery);
   
-    const timeOffRequestsQuery = useMemoFirebase(() => {
+    const timeOffRequestsQuery: Query | null = useMemoFirebase(() => {
         if (!firestore) return null;
         if (userRole === 'employee' && currentUser) {
             return collection(firestore, 'employees', currentUser.id, 'timeOffRequests');
@@ -68,6 +68,7 @@ export default function Dashboard() {
 
     const [aggregatedTimeOffRequests, setAggregatedTimeOffRequests] = useState<any[]>([]);
     const [isLoadingAggregatedRequests, setIsLoadingAggregatedRequests] = useState(false);
+    const [pendingRequestsCount, setPendingRequestsCount] = useState(0);
 
     useEffect(() => {
         if (!firestore || !employees || !currentUser || (userRole !== 'hr' && userRole !== 'manager')) return;
@@ -75,6 +76,7 @@ export default function Dashboard() {
         const fetchAllRequests = async () => {
             setIsLoadingAggregatedRequests(true);
             const allRequests: any[] = [];
+            let pendingCount = 0;
             const relevantEmployees =
                 userRole === 'hr'
                     ? employees
@@ -84,10 +86,15 @@ export default function Dashboard() {
                 const requestsRef = collection(firestore, 'employees', emp.id, 'timeOffRequests');
                 const requestsSnap = await getDocs(requestsRef);
                 requestsSnap.forEach(doc => {
-                    allRequests.push({ ...doc.data(), id: doc.id });
+                    const requestData = { ...doc.data(), id: doc.id };
+                    allRequests.push(requestData);
+                    if (requestData.status === 'Pending') {
+                        pendingCount++;
+                    }
                 });
             }
             setAggregatedTimeOffRequests(allRequests);
+            setPendingRequestsCount(pendingCount);
             setIsLoadingAggregatedRequests(false);
         };
 
@@ -119,12 +126,6 @@ export default function Dashboard() {
     }
     return 0; // Placeholder for other employees
   };
-  
-  const pendingRequestsCount = useMemo(() => {
-      if (!timeOffRequests) return 0;
-      // This will count pending requests from the already filtered list.
-      return timeOffRequests.filter((r: any) => r.status === 'Pending').length;
-  }, [timeOffRequests]);
 
   if (isLoadingEmployees || isLoadingRequests || isLoadingTasks) {
     return <div className="flex h-screen items-center justify-center">Loading Dashboard...</div>;
