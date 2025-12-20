@@ -21,7 +21,7 @@ import { Badge } from '@/components/ui/badge';
 import Link from 'next/link';
 import { Progress } from '@/components/ui/progress';
 import { useUser, useCollection, useFirestore, useMemoFirebase } from '@/firebase';
-import { useMemo } from 'react';
+import { useMemo, useState, useEffect } from 'react';
 import { collection, query, where, getDocs } from 'firebase/firestore';
 
 type UserRole = 'employee' | 'manager' | 'hr';
@@ -65,43 +65,35 @@ export default function Dashboard() {
     }, [firestore, userRole, currentUser]);
 
     const { data: directTimeOffRequests, isLoading: isLoadingDirectRequests } = useCollection(timeOffRequestsQuery);
-    
-    const { data: aggregatedTimeOffRequests, isLoading: isLoadingAggregatedRequests } = useCollection(
-        useMemoFirebase(() => {
-            if (!firestore || !employees || (userRole !== 'hr' && userRole !== 'manager')) return null;
 
+    const [aggregatedTimeOffRequests, setAggregatedTimeOffRequests] = useState<any[]>([]);
+    const [isLoadingAggregatedRequests, setIsLoadingAggregatedRequests] = useState(false);
+
+    useEffect(() => {
+        if (!firestore || !employees || !currentUser || (userRole !== 'hr' && userRole !== 'manager')) return;
+
+        const fetchAllRequests = async () => {
+            setIsLoadingAggregatedRequests(true);
+            const allRequests: any[] = [];
             const relevantEmployees =
                 userRole === 'hr'
                     ? employees
                     : employees.filter(e => e.department === currentUser?.department);
 
-            const fetchAllRequests = async () => {
-                const allRequests: any[] = [];
-                for (const emp of relevantEmployees) {
-                    const requestsRef = collection(firestore, 'employees', emp.id, 'timeOffRequests');
-                    const requestsSnap = await getDocs(requestsRef);
-                    requestsSnap.forEach(doc => {
-                        allRequests.push({ ...doc.data(), id: doc.id });
-                    });
-                }
-                return allRequests;
-            };
+            for (const emp of relevantEmployees) {
+                const requestsRef = collection(firestore, 'employees', emp.id, 'timeOffRequests');
+                const requestsSnap = await getDocs(requestsRef);
+                requestsSnap.forEach(doc => {
+                    allRequests.push({ ...doc.data(), id: doc.id });
+                });
+            }
+            setAggregatedTimeOffRequests(allRequests);
+            setIsLoadingAggregatedRequests(false);
+        };
 
-            // This is a bit of a hack to use useCollection for an async operation
-            // A proper implementation might use a dedicated state management for this
-            const promise = fetchAllRequests();
-            const wrapper = {
-                onSnapshot: (callback: (snapshot: { docs: any[] }) => void) => {
-                    promise.then(data => callback({ docs: data.map(d => ({ id: d.id, data: () => d })) }));
-                    return () => {}; // Unsubscribe
-                },
-                __memo: true,
-                type: 'collection',
-            };
-            return wrapper as any;
+        fetchAllRequests();
+    }, [firestore, employees, userRole, currentUser]);
 
-        }, [firestore, employees, userRole, currentUser])
-    );
 
     const timeOffRequests = userRole === 'employee' ? directTimeOffRequests : aggregatedTimeOffRequests;
     const isLoadingRequests = userRole === 'employee' ? isLoadingDirectRequests : isLoadingAggregatedRequests;
@@ -176,7 +168,7 @@ export default function Dashboard() {
                 </Card>
                 <Card>
                   <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                    <CardTitle className="text-sm font-medium">Pending Time Off</CardTitle>
+                    <CardTitle className="text-sm font-medium">Pending Leave</CardTitle>
                     <CalendarPlus className="h-4 w-4 text-muted-foreground" />
                   </CardHeader>
                   <CardContent>
@@ -246,7 +238,7 @@ export default function Dashboard() {
         }
         <Card className={(userRole === 'hr' || userRole === 'manager') ? "lg:col-span-3" : "lg:col-span-7"}>
           <CardHeader>
-            <CardTitle>Recent Time-Off Requests</CardTitle>
+            <CardTitle>Recent Leave Requests</CardTitle>
             <CardDescription>
               A quick look at the latest leave requests.
             </CardDescription>

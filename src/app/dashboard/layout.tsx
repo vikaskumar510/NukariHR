@@ -57,10 +57,12 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           <MainNav />
         </SidebarContent>
         <SidebarFooter className="p-2">
-          <Button variant="ghost" className="w-full justify-start gap-2">
-            <Settings className="size-4" />
-            <span className="group-data-[collapsible=icon]:hidden">Settings</span>
-          </Button>
+          <Link href="/settings" className="w-full">
+            <Button variant="ghost" className="w-full justify-start gap-2">
+              <Settings className="size-4" />
+              <span className="group-data-[collapsible=icon]:hidden">Settings</span>
+            </Button>
+          </Link>
           <Button variant="ghost" className="w-full justify-start gap-2" onClick={handleSignOut}>
             <LogOut className="size-4" />
             <span className="group-data-[collapsible=icon]:hidden">Log out</span>

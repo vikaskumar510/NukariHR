@@ -42,7 +42,7 @@ import { collection, doc, updateDoc, getDocs } from 'firebase/firestore';
 
 type UserRole = 'employee' | 'manager' | 'hr';
 
-export default function TimeOffPage() {
+export default function LeaveManagementPage() {
     const { user, isUserLoading } = useUser();
     const firestore = useFirestore();
 
@@ -87,7 +87,7 @@ export default function TimeOffPage() {
             const relevantEmployees =
                 userRole === 'hr'
                     ? employees
-                    : employees.filter(e => e.department === currentUser.department);
+                    : employees.filter((e:any) => e.department === currentUser.department);
 
             const allRequests: any[] = [];
             for (const emp of relevantEmployees) {
@@ -135,7 +135,7 @@ export default function TimeOffPage() {
   return (
     <div className="flex-1 space-y-4 p-4 md:p-8 pt-6">
       <div className="flex items-center justify-between space-y-2">
-        <h2 className="text-3xl font-bold tracking-tight">Time Off</h2>
+        <h2 className="text-3xl font-bold tracking-tight">Leave Management</h2>
         {userRole === 'employee' && 
             <Dialog>
             <DialogTrigger asChild>
@@ -192,9 +192,9 @@ export default function TimeOffPage() {
       </div>
       <Card>
         <CardHeader>
-          <CardTitle>Time Off Requests</CardTitle>
+          <CardTitle>Leave Requests</CardTitle>
           <CardDescription>
-            {(userRole === 'employee') ? "Your personal time off history." : "Review and manage all employee time off requests."}
+            {(userRole === 'employee') ? "Your personal leave history." : "Review and manage all employee leave requests."}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -272,7 +272,7 @@ export default function TimeOffPage() {
                  {visibleRequests.length === 0 && !isLoading && (
                     <TableRow>
                         <TableCell colSpan={5} className="h-24 text-center">
-                            No time off requests found.
+                            No leave requests found.
                         </TableCell>
                     </TableRow>
                  )}

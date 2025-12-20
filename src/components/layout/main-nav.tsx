@@ -25,7 +25,7 @@ import { collection } from 'firebase/firestore';
 const navItems = [
   { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, roles: ['employee', 'manager', 'hr'] },
   { href: '/employees', label: 'Employees', icon: Users, roles: ['employee', 'manager', 'hr'] },
-  { href: '/time-off', label: 'Time Off', icon: CalendarClock, roles: ['employee', 'manager', 'hr'] },
+  { href: '/time-off', label: 'Leave Management', icon: CalendarClock, roles: ['employee', 'manager', 'hr'] },
   { href: '/performance', label: 'Performance', icon: TrendingUp, roles: ['employee', 'manager', 'hr'] },
   { href: '/attendance', label: 'Attendance', icon: CalendarCheck, roles: ['employee', 'manager', 'hr'] },
   { href: '/onboarding', label: 'Onboarding', icon: ClipboardList, roles: ['hr'] },
