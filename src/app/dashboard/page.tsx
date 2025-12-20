@@ -1,3 +1,5 @@
+
+'use client';
 import {
   Card,
   CardContent,
@@ -20,8 +22,27 @@ import { Badge } from '@/components/ui/badge';
 import { employees, timeOffRequests, onboardingTasks } from '@/lib/data';
 import Link from 'next/link';
 import { Progress } from '@/components/ui/progress';
+import { useUser } from '@/firebase';
+import { useMemo } from 'react';
+
+type UserRole = 'employee' | 'manager' | 'hr';
 
 export default function Dashboard() {
+  const { user } = useUser();
+
+  const { userRole } = useMemo(() => {
+    if (!user) return { userRole: 'employee' as UserRole };
+
+    const currentUserEmail = user.email || 'olivia.m@nukari.com';
+    const employee = employees.find((e) => e.email === currentUserEmail);
+    if (!employee) return { userRole: 'employee' as UserRole };
+
+    if (employee.department === 'HR') return { userRole: 'hr' as UserRole };
+    if (employee.title.includes('Manager') || employee.title.includes('Director')) return { userRole: 'manager' as UserRole };
+    
+    return { userRole: 'employee' as UserRole };
+  }, [user]);
+
   const newHires = employees.filter(
     (e) => e.onboardingStatus !== 'Completed'
   );
@@ -54,32 +75,36 @@ export default function Dashboard() {
             </p>
           </CardContent>
         </Card>
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">
-              Onboarding
-            </CardTitle>
-            <ClipboardList className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{newHires.length}</div>
-            <p className="text-xs text-muted-foreground">
-              New hires to onboard
-            </p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Pending Time Off</CardTitle>
-            <CalendarPlus className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{timeOffRequests.filter(r => r.status === 'Pending').length}</div>
-            <p className="text-xs text-muted-foreground">
-              requests need approval
-            </p>
-          </CardContent>
-        </Card>
+        {(userRole === 'hr' || userRole === 'manager') && (
+            <>
+                <Card>
+                  <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                    <CardTitle className="text-sm font-medium">
+                      Onboarding
+                    </CardTitle>
+                    <ClipboardList className="h-4 w-4 text-muted-foreground" />
+                  </CardHeader>
+                  <CardContent>
+                    <div className="text-2xl font-bold">{newHires.length}</div>
+                    <p className="text-xs text-muted-foreground">
+                      New hires to onboard
+                    </p>
+                  </CardContent>
+                </Card>
+                <Card>
+                  <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                    <CardTitle className="text-sm font-medium">Pending Time Off</CardTitle>
+                    <CalendarPlus className="h-4 w-4 text-muted-foreground" />
+                  </CardHeader>
+                  <CardContent>
+                    <div className="text-2xl font-bold">{timeOffRequests.filter(r => r.status === 'Pending').length}</div>
+                    <p className="text-xs text-muted-foreground">
+                      requests need approval
+                    </p>
+                  </CardContent>
+                </Card>
+            </>
+        )}
          <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Performance Reviews</CardTitle>
@@ -94,47 +119,49 @@ export default function Dashboard() {
         </Card>
       </div>
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-7">
-        <Card className="lg:col-span-4">
-          <CardHeader>
-            <CardTitle>Onboarding New Hires</CardTitle>
-            <CardDescription>
-              Tracking progress for employees currently in the onboarding process.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-             {newHires.length > 0 ? (newHires.map((employee) => {
-              const progress = getOnboardingProgress(employee.id);
-              return (
-              <Link href="/onboarding" key={employee.id}>
-                <div className="flex items-center space-x-4 p-2 rounded-lg hover:bg-accent transition-colors">
-                  <Avatar>
-                    <AvatarImage src={employee.avatarUrl} alt={employee.name} data-ai-hint="person face" />
-                    <AvatarFallback>{employee.name.charAt(0)}</AvatarFallback>
-                  </Avatar>
-                  <div className="flex-1">
-                    <p className="font-medium">{employee.name}</p>
-                    <p className="text-sm text-muted-foreground">{employee.title}</p>
-                  </div>
-                  <div className="w-32">
-                    <div className="flex justify-between text-xs text-muted-foreground mb-1">
-                      <span>Progress</span>
-                      <span>{Math.round(progress)}%</span>
+        {(userRole === 'hr') &&
+            <Card className="lg:col-span-4">
+              <CardHeader>
+                <CardTitle>Onboarding New Hires</CardTitle>
+                <CardDescription>
+                  Tracking progress for employees currently in the onboarding process.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                 {newHires.length > 0 ? (newHires.map((employee) => {
+                  const progress = getOnboardingProgress(employee.id);
+                  return (
+                  <Link href="/onboarding" key={employee.id}>
+                    <div className="flex items-center space-x-4 p-2 rounded-lg hover:bg-accent transition-colors">
+                      <Avatar>
+                        <AvatarImage src={employee.avatarUrl} alt={employee.name} data-ai-hint="person face" />
+                        <AvatarFallback>{employee.name.charAt(0)}</AvatarFallback>
+                      </Avatar>
+                      <div className="flex-1">
+                        <p className="font-medium">{employee.name}</p>
+                        <p className="text-sm text-muted-foreground">{employee.title}</p>
+                      </div>
+                      <div className="w-32">
+                        <div className="flex justify-between text-xs text-muted-foreground mb-1">
+                          <span>Progress</span>
+                          <span>{Math.round(progress)}%</span>
+                        </div>
+                        <Progress value={progress} className="h-2" />
+                      </div>
+                      <ChevronRight className="h-5 w-5 text-muted-foreground" />
                     </div>
-                    <Progress value={progress} className="h-2" />
+                  </Link>
+                )})) : (
+                  <div className="flex flex-col items-center justify-center text-center p-8 border-2 border-dashed rounded-lg">
+                    <CheckCircle className="w-12 h-12 text-green-500 mb-4" />
+                    <p className="font-semibold">All New Hires Onboarded!</p>
+                    <p className="text-sm text-muted-foreground">No pending onboarding processes at the moment.</p>
                   </div>
-                  <ChevronRight className="h-5 w-5 text-muted-foreground" />
-                </div>
-              </Link>
-            )})) : (
-              <div className="flex flex-col items-center justify-center text-center p-8 border-2 border-dashed rounded-lg">
-                <CheckCircle className="w-12 h-12 text-green-500 mb-4" />
-                <p className="font-semibold">All New Hires Onboarded!</p>
-                <p className="text-sm text-muted-foreground">No pending onboarding processes at the moment.</p>
-              </div>
-            )}
-          </CardContent>
-        </Card>
-        <Card className="lg:col-span-3">
+                )}
+              </CardContent>
+            </Card>
+        }
+        <Card className={(userRole === 'hr') ? "lg:col-span-3" : "lg:col-span-7"}>
           <CardHeader>
             <CardTitle>Recent Time-Off Requests</CardTitle>
             <CardDescription>

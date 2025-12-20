@@ -1,3 +1,4 @@
+
 'use client';
 import {
   Card,
@@ -37,11 +38,23 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
+import { useUser } from '@/firebase';
 
+type UserRole = 'employee' | 'manager' | 'hr';
 
 export default function TimeOffPage() {
     const [requests, setRequests] = useState(timeOffRequests);
+    const { user } = useUser();
+
+    const userRole: UserRole = useMemo(() => {
+        if (!user) return 'employee';
+        const currentUserEmail = user.email || '';
+        const currentEmployee = employees.find(e => e.email === currentUserEmail);
+        if (currentEmployee?.department === 'HR') return 'hr';
+        if (currentEmployee?.title.includes('Manager') || currentEmployee?.title.includes('Director')) return 'manager';
+        return 'employee';
+    }, [user]);
 
     const handleStatusChange = (requestId: string, status: 'Approved' | 'Denied') => {
         setRequests(prev => prev.map(req => req.id === requestId ? {...req, status} : req));
@@ -118,7 +131,7 @@ export default function TimeOffPage() {
                 <TableHead>Dates</TableHead>
                 <TableHead className="hidden md:table-cell">Type</TableHead>
                 <TableHead>Status</TableHead>
-                <TableHead>Actions</TableHead>
+                {(userRole === 'hr' || userRole === 'manager') && <TableHead>Actions</TableHead>}
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -163,20 +176,22 @@ export default function TimeOffPage() {
                         {request.status.toLowerCase()}
                       </Badge>
                     </TableCell>
-                    <TableCell>
-                      {request.status === 'Pending' ? (
-                        <div className="flex gap-2">
-                          <Button size="icon" variant="outline" onClick={() => handleStatusChange(request.id, 'Approved')} aria-label="Approve">
-                            <Check className="h-4 w-4" />
-                          </Button>
-                          <Button size="icon" variant="outline" onClick={() => handleStatusChange(request.id, 'Denied')} aria-label="Deny">
-                            <X className="h-4 w-4" />
-                          </Button>
-                        </div>
-                      ) : (
-                        <span>-</span>
-                      )}
-                    </TableCell>
+                    {(userRole === 'hr' || userRole === 'manager') && (
+                        <TableCell>
+                          {request.status === 'Pending' ? (
+                            <div className="flex gap-2">
+                              <Button size="icon" variant="outline" onClick={() => handleStatusChange(request.id, 'Approved')} aria-label="Approve">
+                                <Check className="h-4 w-4" />
+                              </Button>
+                              <Button size="icon" variant="outline" onClick={() => handleStatusChange(request.id, 'Denied')} aria-label="Deny">
+                                <X className="h-4 w-4" />
+                              </Button>
+                            </div>
+                          ) : (
+                            <span>-</span>
+                          )}
+                        </TableCell>
+                    )}
                   </TableRow>
                 );
               })}

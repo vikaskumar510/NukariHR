@@ -1,4 +1,5 @@
 
+
 'use client';
 import {
   Card,
@@ -32,26 +33,30 @@ import { useUser } from '@/firebase';
 import { useMemo } from 'react';
 
 const departments = ['All', 'Engineering', 'Sales', 'Marketing', 'HR', 'Design', 'Finance'];
+type UserRole = 'employee' | 'manager' | 'hr';
 
 export default function EmployeesPage() {
   const { user } = useUser();
 
-  const { visibleEmployees, currentUser } = useMemo(() => {
+  const { visibleEmployees, currentUser, userRole } = useMemo(() => {
     if (!user) {
-      return { visibleEmployees: [], currentUser: null };
+      return { visibleEmployees: [], currentUser: null, userRole: 'employee' as UserRole };
     }
     const currentUserEmail = user.email || 'noah.k@nukari.com';
     const currentEmployee = employees.find(e => e.email === currentUserEmail);
 
-    if (currentEmployee?.department === 'HR') {
-      const companyEmployees = employees.filter(e => e.companyName === currentEmployee.companyName);
-      return { visibleEmployees: companyEmployees, currentUser: currentEmployee };
+    if (!currentEmployee) {
+      return { visibleEmployees: [], currentUser: null, userRole: 'employee' as UserRole };
     }
+    
+    let role: UserRole = 'employee';
+    if (currentEmployee.department === 'HR') role = 'hr';
+    else if (currentEmployee.title.includes('Manager') || currentEmployee.title.includes('Director')) role = 'manager';
 
-    return { visibleEmployees: [], currentUser: currentEmployee };
+    const companyEmployees = employees.filter(e => e.companyName === currentEmployee.companyName);
+
+    return { visibleEmployees: companyEmployees, currentUser: currentEmployee, userRole: role };
   }, [user]);
-
-  const displayEmployees = visibleEmployees.length > 0 ? visibleEmployees : [currentUser].filter(Boolean);
 
   return (
     <div className="flex-1 space-y-4 p-4 md:p-8 pt-6">
@@ -95,13 +100,15 @@ export default function EmployeesPage() {
                       <TableHead className="hidden md:table-cell">
                         Status
                       </TableHead>
-                      <TableHead>
-                        <span className="sr-only">Actions</span>
-                      </TableHead>
+                      {(userRole === 'hr' || userRole === 'manager') && 
+                        <TableHead>
+                          <span className="sr-only">Actions</span>
+                        </TableHead>
+                      }
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {displayEmployees
+                    {visibleEmployees
                       .filter((e) => dep === 'All' || e.department === dep)
                       .map((employee) => (
                         <TableRow key={employee.id}>
@@ -130,28 +137,30 @@ export default function EmployeesPage() {
                                 {employee.status}
                              </Badge>
                           </TableCell>
-                          <TableCell>
-                            <DropdownMenu>
-                              <DropdownMenuTrigger asChild>
-                                <Button
-                                  aria-haspopup="true"
-                                  size="icon"
-                                  variant="ghost"
-                                >
-                                  <MoreHorizontal className="h-4 w-4" />
-                                  <span className="sr-only">Toggle menu</span>
-                                </Button>
-                              </DropdownMenuTrigger>
-                              <DropdownMenuContent align="end">
-                                <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                                <DropdownMenuItem>View Profile</DropdownMenuItem>
-                                <DropdownMenuItem>Edit</DropdownMenuItem>
-                                <DropdownMenuItem className="text-destructive">
-                                  Delete
-                                </DropdownMenuItem>
-                              </DropdownMenuContent>
-                            </DropdownMenu>
-                          </TableCell>
+                          {(userRole === 'hr' || userRole === 'manager') && 
+                              <TableCell>
+                                <DropdownMenu>
+                                  <DropdownMenuTrigger asChild>
+                                    <Button
+                                      aria-haspopup="true"
+                                      size="icon"
+                                      variant="ghost"
+                                    >
+                                      <MoreHorizontal className="h-4 w-4" />
+                                      <span className="sr-only">Toggle menu</span>
+                                    </Button>
+                                  </DropdownMenuTrigger>
+                                  <DropdownMenuContent align="end">
+                                    <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                                    <DropdownMenuItem>View Profile</DropdownMenuItem>
+                                    <DropdownMenuItem>Edit</DropdownMenuItem>
+                                    {userRole === 'hr' && <DropdownMenuItem className="text-destructive">
+                                      Delete
+                                    </DropdownMenuItem>}
+                                  </DropdownMenuContent>
+                                </DropdownMenu>
+                              </TableCell>
+                          }
                         </TableRow>
                       ))}
                   </TableBody>
