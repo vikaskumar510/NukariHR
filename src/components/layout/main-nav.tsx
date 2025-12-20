@@ -68,6 +68,7 @@ export function MainNav() {
             <SidebarMenuButton
               isActive={pathname.startsWith(item.href)}
               tooltip={{ children: item.label }}
+              className="gap-4"
             >
               <item.icon />
               <span>{item.label}</span>
