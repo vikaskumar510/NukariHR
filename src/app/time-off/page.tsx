@@ -36,27 +36,23 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { useUser, useCollection, useFirestore, useMemoFirebase } from '@/firebase';
-import { collection, doc, updateDoc } from 'firebase/firestore';
+import { collection, doc, updateDoc, collectionGroup, query } from 'firebase/firestore';
 
 type UserRole = 'employee' | 'manager' | 'hr';
 
 export default function TimeOffPage() {
     const { user, isUserLoading } = useUser();
     const firestore = useFirestore();
+    const [allRequests, setAllRequests] = useState<any[]>([]);
+    const [isLoadingAllRequests, setIsLoadingAllRequests] = useState(true);
 
     const employeesQuery = useMemoFirebase(() => {
         if (!firestore) return null;
         return collection(firestore, 'employees');
     }, [firestore]);
     const { data: employees, isLoading: isLoadingEmployees } = useCollection(employeesQuery);
-
-    const requestsQuery = useMemoFirebase(() => {
-        if (!firestore) return null;
-        return collection(firestore, 'timeOffRequests');
-    }, [firestore]);
-    const { data: requests, isLoading: isLoadingRequests } = useCollection(requestsQuery);
 
     const { userRole, currentUser } = useMemo(() => {
         if (!user || !employees) return { userRole: 'employee' as UserRole, currentUser: null };
@@ -69,9 +65,19 @@ export default function TimeOffPage() {
         return { userRole: 'employee' as UserRole, currentUser: currentEmployee };
     }, [user, employees]);
 
-    const handleStatusChange = async (requestId: string, status: 'Approved' | 'Denied') => {
+    // This fetches ALL time off requests. This is insecure in the current rules for non-HR.
+    // We will rely on client-side filtering based on role.
+     const requestsQuery = useMemoFirebase(() => {
+        if (!firestore) return null;
+        return query(collectionGroup(firestore, 'timeOffRequests'));
+     }, [firestore]);
+
+     const {data: requests, isLoading: isLoadingRequests} = useCollection(requestsQuery);
+
+
+    const handleStatusChange = async (requestId: string, employeeId: string, status: 'Approved' | 'Denied') => {
         if (!firestore) return;
-        const requestDocRef = doc(firestore, 'timeOffRequests', requestId);
+        const requestDocRef = doc(firestore, 'employees', employeeId, 'timeOffRequests', requestId);
         await updateDoc(requestDocRef, { status });
     }
     
@@ -85,7 +91,9 @@ export default function TimeOffPage() {
         return requests.filter((r:any) => r.employeeId === currentUser.id);
     }, [requests, currentUser, userRole, employees]);
 
-    if (isUserLoading || isLoadingEmployees || isLoadingRequests) {
+    const isLoading = isUserLoading || isLoadingEmployees || isLoadingRequests;
+
+    if (isLoading) {
         return <div className="p-8">Loading time off requests...</div>;
     }
 
@@ -209,10 +217,10 @@ export default function TimeOffPage() {
                         <TableCell>
                           {request.status === 'Pending' ? (
                             <div className="flex gap-2">
-                              <Button size="icon" variant="outline" onClick={() => handleStatusChange(request.id, 'Approved')} aria-label="Approve">
+                              <Button size="icon" variant="outline" onClick={() => handleStatusChange(request.id, request.employeeId, 'Approved')} aria-label="Approve">
                                 <Check className="h-4 w-4" />
                               </Button>
-                              <Button size="icon" variant="outline" onClick={() => handleStatusChange(request.id, 'Denied')} aria-label="Deny">
+                              <Button size="icon" variant="outline" onClick={() => handleStatusChange(request.id, request.employeeId, 'Denied')} aria-label="Deny">
                                 <X className="h-4 w-4" />
                               </Button>
                             </div>

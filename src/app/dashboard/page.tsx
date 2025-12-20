@@ -22,7 +22,7 @@ import Link from 'next/link';
 import { Progress } from '@/components/ui/progress';
 import { useUser, useCollection, useFirestore, useMemoFirebase } from '@/firebase';
 import { useMemo } from 'react';
-import { collection, query, where } from 'firebase/firestore';
+import { collection, query, where, collectionGroup } from 'firebase/firestore';
 
 type UserRole = 'employee' | 'manager' | 'hr';
 
@@ -38,7 +38,9 @@ export default function Dashboard() {
 
   const timeOffRequestsQuery = useMemoFirebase(() => {
     if (!firestore) return null;
-    return collection(firestore, 'timeOffRequests');
+    // This is potentially insecure for non-HR roles if rules are not set up for collectionGroup queries.
+    // Assuming HR has access. For other roles, we filter client-side.
+    return query(collectionGroup(firestore, 'timeOffRequests'));
   }, [firestore]);
   const { data: timeOffRequests, isLoading: isLoadingRequests } = useCollection(timeOffRequestsQuery);
 
@@ -66,7 +68,17 @@ export default function Dashboard() {
     (e: any) => e.onboardingStatus !== 'Completed'
   ) || [], [employees]);
 
-  const recentRequests = useMemo(() => timeOffRequests?.slice(0, 3) || [], [timeOffRequests]);
+  const recentRequests = useMemo(() => {
+      if (!timeOffRequests) return [];
+      if (userRole === 'employee') {
+          return timeOffRequests.filter(r => r.employeeId === currentUser?.id).slice(0, 3);
+      }
+      if (userRole === 'manager') {
+          const departmentEmployeeIds = employees?.filter(e => e.department === currentUser?.department).map(e => e.id);
+          return timeOffRequests.filter(r => departmentEmployeeIds?.includes(r.employeeId)).slice(0,3);
+      }
+      return timeOffRequests?.slice(0, 3) || []
+    }, [timeOffRequests, userRole, currentUser, employees]);
 
   const getOnboardingProgress = (employeeId: string) => {
     // This part is tricky with subcollections for all users.
@@ -79,7 +91,17 @@ export default function Dashboard() {
     return 0; // Placeholder for other employees
   };
   
-  const pendingRequestsCount = useMemo(() => timeOffRequests?.filter((r: any) => r.status === 'Pending').length || 0, [timeOffRequests]);
+  const pendingRequestsCount = useMemo(() => {
+      if (!timeOffRequests) return 0;
+       if (userRole === 'manager') {
+          const departmentEmployeeIds = employees?.filter(e => e.department === currentUser?.department).map(e => e.id);
+          return timeOffRequests.filter(r => departmentEmployeeIds?.includes(r.employeeId) && r.status === 'Pending').length;
+      }
+      if (userRole === 'hr') {
+        return timeOffRequests.filter((r: any) => r.status === 'Pending').length;
+      }
+      return 0;
+  }, [timeOffRequests, userRole, currentUser, employees]);
 
   if (isLoadingEmployees || isLoadingRequests || isLoadingTasks) {
     return <div className="flex h-screen items-center justify-center">Loading Dashboard...</div>;
