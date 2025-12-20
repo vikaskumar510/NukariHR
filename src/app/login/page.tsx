@@ -13,7 +13,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import Link from 'next/link';
 import { useState, useEffect } from 'react';
-import { useAuth, useUser } from '@/firebase';
+import { useAuth, useUser, useFirestore } from '@/firebase';
 import {
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
@@ -29,6 +29,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { doc, setDoc } from 'firebase/firestore';
 
 const departmentsAndRoles = {
   Engineering: ['Frontend Developer', 'Backend Developer', 'QA Engineer', 'DevOps Engineer'],
@@ -46,6 +47,7 @@ export default function LoginPage() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const auth = useAuth();
+  const firestore = useFirestore();
   const { user, isUserLoading } = useUser();
   const router = useRouter();
 
@@ -161,7 +163,7 @@ export default function LoginPage() {
   
   const handleSignUp = async () => {
     setError(null);
-    if (!auth || !department || !role || !companyName) {
+    if (!auth || !firestore || !department || !role || !companyName) {
         setError("Please fill out all fields.");
         return;
     }
@@ -169,9 +171,31 @@ export default function LoginPage() {
       // This is where all the collected data would be used to create the user
       // and potentially save their profile to Firestore.
       const userCredential = await createUserWithEmailAndPassword(auth, email, password);
-      // You would then typically create a user document in Firestore with the extra details.
-      console.log("User created:", userCredential.user.uid);
-      console.log("Company:", companyName, "Dept:", department, "Role:", role);
+      const user = userCredential.user;
+      
+      const companyId = companyName.toLowerCase().replace(/\s+/g, '-');
+      
+      const employeeData = {
+        id: user.uid,
+        firstName,
+        lastName,
+        name: `${firstName} ${lastName}`,
+        email,
+        department,
+        title: role,
+        companyName,
+        companyId,
+        status: 'Active',
+        onboardingStatus: 'Not Started',
+        performanceScore: 0,
+        lastReview: 'N/A',
+        nextReview: 'N/A',
+        phone: '',
+        avatarUrl: `https://picsum.photos/seed/${user.uid}/100/100`,
+      };
+
+      await setDoc(doc(firestore, 'employees', user.uid), employeeData);
+      
       router.push('/dashboard');
     } catch (e: any) {
       setError(e.message);
