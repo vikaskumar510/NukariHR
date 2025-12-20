@@ -188,8 +188,11 @@ export default function PerformancePage() {
         <h2 className="text-3xl font-bold tracking-tight">Performance</h2>
       </div>
 
-      {currentEmployee &&
-        <Card>
+      <div className="grid gap-6 md:grid-cols-5">
+        <div className="md:col-span-2">
+            {renderPerfDistributionCard("Company-Wide Performance", "Performance ratings across the entire company.", companyChartData)}
+        </div>
+        <Card className="md:col-span-3">
             <CardHeader>
             <CardTitle>My Performance Review</CardTitle>
             <CardDescription>
@@ -197,10 +200,10 @@ export default function PerformancePage() {
             </CardDescription>
             </CardHeader>
             <CardContent>
-                {renderEmployeeTable([currentEmployee], true)}
+                {currentEmployee ? renderEmployeeTable([currentEmployee], true) : <p>Your performance data is not available yet.</p>}
             </CardContent>
         </Card>
-      }
+      </div>
 
       {userRole === 'manager' && departmentEmployees.length > 0 && (
           <div className="grid gap-6 md:grid-cols-5">
@@ -222,22 +225,17 @@ export default function PerformancePage() {
       )}
 
       {userRole === 'hr' && (
-        <div className="grid gap-6 lg:grid-cols-5">
-            <div className="lg:col-span-2">
-                {renderPerfDistributionCard("Company-Wide Performance", "Performance ratings across the entire company.", companyChartData)}
-            </div>
-            <Card className="lg:col-span-3">
-                <CardHeader>
-                <CardTitle>All Employee Reviews</CardTitle>
-                <CardDescription>
-                    Manage and track performance for all employees.
-                </CardDescription>
-                </CardHeader>
-                <CardContent>
-                    {renderEmployeeTable(allEmployees)}
-                </CardContent>
-            </Card>
-        </div>
+        <Card>
+            <CardHeader>
+            <CardTitle>All Employee Reviews</CardTitle>
+            <CardDescription>
+                Manage and track performance for all employees.
+            </CardDescription>
+            </CardHeader>
+            <CardContent>
+                {renderEmployeeTable(allEmployees)}
+            </CardContent>
+        </Card>
       )}
     </div>
   );
