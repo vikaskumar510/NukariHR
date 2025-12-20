@@ -171,5 +171,16 @@ service cloud.firestore {
       allow update: if false; // Should be immutable
       allow delete: if false;
     }
+
+    /**
+     * @description Collection group rule for timeOffRequests.
+     * @path /{path=**}/timeOffRequests/{timeOffRequestId}
+     * @allow (list) Allows authenticated users to perform collection group queries across all 'timeOffRequests' subcollections.
+     * This is necessary for features like an HR dashboard that aggregates all pending requests.
+     * @principle Grants broad read access for a specific query type, balanced by client-side data filtering.
+     */
+    match /{path=**}/timeOffRequests/{timeOffRequestId} {
+        allow list: if isSignedIn();
+    }
   }
 }
