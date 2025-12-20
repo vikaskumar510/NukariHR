@@ -1,5 +1,3 @@
-
-
 'use client';
 import {
   Card,
@@ -17,7 +15,6 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { employees } from '@/lib/data';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -29,21 +26,29 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { useUser } from '@/firebase';
+import { useUser, useCollection, useFirestore, useMemoFirebase } from '@/firebase';
 import { useMemo } from 'react';
+import { collection, query, where } from 'firebase/firestore';
 
 const departments = ['All', 'Engineering', 'Sales', 'Marketing', 'HR', 'Design', 'Finance'];
 type UserRole = 'employee' | 'manager' | 'hr';
 
 export default function EmployeesPage() {
-  const { user } = useUser();
+  const { user, isUserLoading } = useUser();
+  const firestore = useFirestore();
+
+  const employeesQuery = useMemoFirebase(() => {
+    if (!firestore) return null;
+    return collection(firestore, 'employees');
+  }, [firestore]);
+  const { data: employees, isLoading: isLoadingEmployees } = useCollection(employeesQuery);
 
   const { visibleEmployees, currentUser, userRole } = useMemo(() => {
-    if (!user) {
+    if (!user || !employees) {
       return { visibleEmployees: [], currentUser: null, userRole: 'employee' as UserRole };
     }
-    const currentUserEmail = user.email || 'noah.k@nukari.com';
-    const currentEmployee = employees.find(e => e.email === currentUserEmail);
+    const currentUserEmail = user.email || '';
+    const currentEmployee = employees.find((e:any) => e.email === currentUserEmail);
 
     if (!currentEmployee) {
       return { visibleEmployees: [], currentUser: null, userRole: 'employee' as UserRole };
@@ -53,10 +58,14 @@ export default function EmployeesPage() {
     if (currentEmployee.department === 'HR') role = 'hr';
     else if (currentEmployee.title.includes('Manager') || currentEmployee.title.includes('Director')) role = 'manager';
 
-    const companyEmployees = employees.filter(e => e.companyName === currentEmployee.companyName);
+    const companyEmployees = employees.filter((e:any) => e.companyId === currentEmployee.companyId);
 
     return { visibleEmployees: companyEmployees, currentUser: currentEmployee, userRole: role };
-  }, [user]);
+  }, [user, employees]);
+  
+  if (isUserLoading || isLoadingEmployees) {
+    return <div className="p-8">Loading employees...</div>;
+  }
 
   return (
     <div className="flex-1 space-y-4 p-4 md:p-8 pt-6">
@@ -109,8 +118,8 @@ export default function EmployeesPage() {
                   </TableHeader>
                   <TableBody>
                     {visibleEmployees
-                      .filter((e) => dep === 'All' || e.department === dep)
-                      .map((employee) => (
+                      .filter((e: any) => dep === 'All' || e.department === dep)
+                      .map((employee: any) => (
                         <TableRow key={employee.id}>
                           <TableCell className="hidden sm:table-cell">
                             <Avatar className="h-9 w-9">
@@ -137,7 +146,7 @@ export default function EmployeesPage() {
                                 {employee.status}
                              </Badge>
                           </TableCell>
-                          {(userRole === 'hr' || userRole === 'manager') && 
+                          {(userRole === 'hr' || (userRole === 'manager' && employee.id !== currentUser?.id)) && 
                               <TableCell>
                                 <DropdownMenu>
                                   <DropdownMenuTrigger asChild>

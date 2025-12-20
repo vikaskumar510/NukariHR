@@ -17,8 +17,7 @@ import {
 } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { useUser } from '@/firebase';
-import { employees, documents as initialDocuments, Document } from '@/lib/data';
+import { useUser, useCollection, useFirestore, useMemoFirebase } from '@/firebase';
 import { useMemo, useState, useRef } from 'react';
 import { Download, FileText, Upload } from 'lucide-react';
 import {
@@ -32,49 +31,50 @@ import {
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
+import { collection, addDoc } from 'firebase/firestore';
 
 export default function DocumentsPage() {
   const { user, isUserLoading } = useUser();
-  const [documents, setDocuments] = useState<Document[]>(initialDocuments);
+  const firestore = useFirestore();
+
   const [newFile, setNewFile] = useState<File | null>(null);
   const [newCategory, setNewCategory] = useState('');
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const userDocuments = useMemo(() => {
-    if (!user) return [];
-    
-    const currentUserEmail = user.email || 'olivia.m@nukari.com';
-    const currentEmployee = employees.find(e => e.email === currentUserEmail);
-    
-    if (!currentEmployee) return [];
-    
-    return documents.filter(doc => doc.employeeId === currentEmployee.id);
-  }, [user, documents]);
-  
-  const handleFileUpload = () => {
-    if (!newFile || !newCategory) {
+  const currentUserQuery = useMemoFirebase(() => {
+    if (!firestore || !user) return null;
+    return collection(firestore, 'employees');
+  }, [firestore, user]);
+  const { data: employees, isLoading: isLoadingEmployees } = useCollection(currentUserQuery);
+
+  const currentEmployee = useMemo(() => {
+    if (!user || !employees) return null;
+    return employees.find((e: any) => e.email === user.email);
+  }, [user, employees]);
+
+  const documentsQuery = useMemoFirebase(() => {
+    if (!firestore || !currentEmployee) return null;
+    return collection(firestore, 'employees', currentEmployee.id, 'documents');
+  }, [firestore, currentEmployee]);
+  const { data: documents, isLoading: isLoadingDocuments } = useCollection(documentsQuery);
+
+  const handleFileUpload = async () => {
+    if (!newFile || !newCategory || !firestore || !currentEmployee) {
       alert("Please select a file and enter a category.");
       return;
     }
 
-    const currentUserEmail = user?.email || 'olivia.m@nukari.com';
-    const currentEmployee = employees.find(e => e.email === currentUserEmail);
-
-    if (!currentEmployee) {
-        alert("Could not find current employee.");
-        return;
-    }
-
-    const newDocument: Document = {
-      id: `doc${documents.length + 1}`,
+    const newDocument = {
       employeeId: currentEmployee.id,
       name: newFile.name,
       category: newCategory,
       uploadDate: new Date().toISOString().split('T')[0],
+      // In a real app, you would upload the file to Firebase Storage and store the URL here
     };
 
-    setDocuments(prevDocs => [...prevDocs, newDocument]);
+    const documentsCollectionRef = collection(firestore, 'employees', currentEmployee.id, 'documents');
+    await addDoc(documentsCollectionRef, newDocument);
     
     // Reset form and close dialog
     setNewFile(null);
@@ -83,7 +83,7 @@ export default function DocumentsPage() {
     setIsDialogOpen(false);
   }
 
-  if (isUserLoading) {
+  if (isUserLoading || isLoadingEmployees || isLoadingDocuments) {
     return <div className="p-8">Loading documents...</div>;
   }
   
@@ -159,8 +159,8 @@ export default function DocumentsPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {userDocuments.length > 0 ? (
-                userDocuments.map((doc) => (
+              {documents && documents.length > 0 ? (
+                documents.map((doc: any) => (
                   <TableRow key={doc.id}>
                     <TableCell className="font-medium">
                       <div className="flex items-center gap-2">

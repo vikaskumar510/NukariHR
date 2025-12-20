@@ -1,4 +1,3 @@
-
 'use client';
 import {
   Card,
@@ -19,41 +18,72 @@ import {
 } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
-import { employees, timeOffRequests, onboardingTasks } from '@/lib/data';
 import Link from 'next/link';
 import { Progress } from '@/components/ui/progress';
-import { useUser } from '@/firebase';
+import { useUser, useCollection, useFirestore, useMemoFirebase } from '@/firebase';
 import { useMemo } from 'react';
+import { collection, query, where } from 'firebase/firestore';
 
 type UserRole = 'employee' | 'manager' | 'hr';
 
 export default function Dashboard() {
   const { user } = useUser();
+  const firestore = useFirestore();
 
-  const { userRole } = useMemo(() => {
-    if (!user) return { userRole: 'employee' as UserRole };
+  const employeesQuery = useMemoFirebase(() => {
+    if (!firestore) return null;
+    return collection(firestore, 'employees');
+  }, [firestore]);
+  const { data: employees, isLoading: isLoadingEmployees } = useCollection(employeesQuery);
 
-    const currentUserEmail = user.email || 'olivia.m@nukari.com';
-    const employee = employees.find((e) => e.email === currentUserEmail);
-    if (!employee) return { userRole: 'employee' as UserRole };
+  const timeOffRequestsQuery = useMemoFirebase(() => {
+    if (!firestore) return null;
+    return collection(firestore, 'timeOffRequests');
+  }, [firestore]);
+  const { data: timeOffRequests, isLoading: isLoadingRequests } = useCollection(timeOffRequestsQuery);
 
-    if (employee.department === 'HR') return { userRole: 'hr' as UserRole };
-    if (employee.title.includes('Manager') || employee.title.includes('Director')) return { userRole: 'manager' as UserRole };
+  const { userRole, currentUser } = useMemo(() => {
+    if (!user || !employees) return { userRole: 'employee' as UserRole, currentUser: null };
+
+    const employee = employees.find((e: any) => e.email === user.email);
+    if (!employee) return { userRole: 'employee' as UserRole, currentUser: null };
+
+    let role: UserRole = 'employee';
+    if (employee.department === 'HR') role = 'hr';
+    else if (employee.title.includes('Manager') || employee.title.includes('Director')) role = 'manager';
     
-    return { userRole: 'employee' as UserRole };
-  }, [user]);
+    return { userRole: role, currentUser: employee };
+  }, [user, employees]);
+  
+  const onboardingTasksQuery = useMemoFirebase(() => {
+    if (!firestore || !currentUser) return null;
+    return collection(firestore, 'employees', currentUser.id, 'onboardingTasks');
+  }, [firestore, currentUser]);
+  const { data: onboardingTasks, isLoading: isLoadingTasks } = useCollection(onboardingTasksQuery);
 
-  const newHires = employees.filter(
-    (e) => e.onboardingStatus !== 'Completed'
-  );
-  const recentRequests = timeOffRequests.slice(0, 3);
+
+  const newHires = useMemo(() => employees?.filter(
+    (e: any) => e.onboardingStatus !== 'Completed'
+  ) || [], [employees]);
+
+  const recentRequests = useMemo(() => timeOffRequests?.slice(0, 3) || [], [timeOffRequests]);
 
   const getOnboardingProgress = (employeeId: string) => {
-    const tasks = onboardingTasks[employeeId] || [];
-    if (tasks.length === 0) return 0;
-    const completedTasks = tasks.filter((t) => t.completed).length;
-    return (completedTasks / tasks.length) * 100;
+    // This part is tricky with subcollections for all users.
+    // For now, we'll keep it simple and focus on a single user's tasks if available.
+    if (onboardingTasks && currentUser?.id === employeeId) {
+        if (onboardingTasks.length === 0) return 0;
+        const completedTasks = onboardingTasks.filter((t: any) => t.completed).length;
+        return (completedTasks / onboardingTasks.length) * 100;
+    }
+    return 0; // Placeholder for other employees
   };
+  
+  const pendingRequestsCount = useMemo(() => timeOffRequests?.filter((r: any) => r.status === 'Pending').length || 0, [timeOffRequests]);
+
+  if (isLoadingEmployees || isLoadingRequests || isLoadingTasks) {
+    return <div className="flex h-screen items-center justify-center">Loading Dashboard...</div>;
+  }
 
   return (
     <div className="flex-1 space-y-4 p-4 md:p-8 pt-6">
@@ -69,7 +99,7 @@ export default function Dashboard() {
             <Users className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{employees.length}</div>
+            <div className="text-2xl font-bold">{employees?.length || 0}</div>
             <p className="text-xs text-muted-foreground">
               +2 this month
             </p>
@@ -97,7 +127,7 @@ export default function Dashboard() {
                     <CalendarPlus className="h-4 w-4 text-muted-foreground" />
                   </CardHeader>
                   <CardContent>
-                    <div className="text-2xl font-bold">{timeOffRequests.filter(r => r.status === 'Pending').length}</div>
+                    <div className="text-2xl font-bold">{pendingRequestsCount}</div>
                     <p className="text-xs text-muted-foreground">
                       requests need approval
                     </p>
@@ -128,7 +158,7 @@ export default function Dashboard() {
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
-                 {newHires.length > 0 ? (newHires.map((employee) => {
+                 {newHires.length > 0 ? (newHires.map((employee: any) => {
                   const progress = getOnboardingProgress(employee.id);
                   return (
                   <Link href="/onboarding" key={employee.id}>
@@ -169,8 +199,8 @@ export default function Dashboard() {
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            {recentRequests.map((request) => {
-               const employee = employees.find(e => e.id === request.employeeId);
+            {recentRequests.map((request: any) => {
+               const employee = employees?.find((e: any) => e.id === request.employeeId);
                return (
                 <div key={request.id} className="flex items-center space-x-4">
                   <Avatar>

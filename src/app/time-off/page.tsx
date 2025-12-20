@@ -1,4 +1,3 @@
-
 'use client';
 import {
   Card,
@@ -17,7 +16,6 @@ import {
 } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { employees, timeOffRequests } from '@/lib/data';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { PlusCircle, Check, X } from 'lucide-react';
 import {
@@ -39,25 +37,56 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { useState, useMemo } from 'react';
-import { useUser } from '@/firebase';
+import { useUser, useCollection, useFirestore, useMemoFirebase } from '@/firebase';
+import { collection, doc, updateDoc } from 'firebase/firestore';
 
 type UserRole = 'employee' | 'manager' | 'hr';
 
 export default function TimeOffPage() {
-    const [requests, setRequests] = useState(timeOffRequests);
-    const { user } = useUser();
+    const { user, isUserLoading } = useUser();
+    const firestore = useFirestore();
 
-    const userRole: UserRole = useMemo(() => {
-        if (!user) return 'employee';
+    const employeesQuery = useMemoFirebase(() => {
+        if (!firestore) return null;
+        return collection(firestore, 'employees');
+    }, [firestore]);
+    const { data: employees, isLoading: isLoadingEmployees } = useCollection(employeesQuery);
+
+    const requestsQuery = useMemoFirebase(() => {
+        if (!firestore) return null;
+        return collection(firestore, 'timeOffRequests');
+    }, [firestore]);
+    const { data: requests, isLoading: isLoadingRequests } = useCollection(requestsQuery);
+
+    const { userRole, currentUser } = useMemo(() => {
+        if (!user || !employees) return { userRole: 'employee' as UserRole, currentUser: null };
         const currentUserEmail = user.email || '';
-        const currentEmployee = employees.find(e => e.email === currentUserEmail);
-        if (currentEmployee?.department === 'HR') return 'hr';
-        if (currentEmployee?.title.includes('Manager') || currentEmployee?.title.includes('Director')) return 'manager';
-        return 'employee';
-    }, [user]);
+        const currentEmployee = employees.find((e: any) => e.email === currentUserEmail);
+        if (!currentEmployee) return { userRole: 'employee' as UserRole, currentUser: null };
 
-    const handleStatusChange = (requestId: string, status: 'Approved' | 'Denied') => {
-        setRequests(prev => prev.map(req => req.id === requestId ? {...req, status} : req));
+        if (currentEmployee.department === 'HR') return { userRole: 'hr' as UserRole, currentUser: currentEmployee };
+        if (currentEmployee.title.includes('Manager') || currentEmployee.title.includes('Director')) return { userRole: 'manager' as UserRole, currentUser: currentEmployee };
+        return { userRole: 'employee' as UserRole, currentUser: currentEmployee };
+    }, [user, employees]);
+
+    const handleStatusChange = async (requestId: string, status: 'Approved' | 'Denied') => {
+        if (!firestore) return;
+        const requestDocRef = doc(firestore, 'timeOffRequests', requestId);
+        await updateDoc(requestDocRef, { status });
+    }
+    
+    const visibleRequests = useMemo(() => {
+        if (!requests || !currentUser) return [];
+        if (userRole === 'hr') return requests;
+        if (userRole === 'manager') {
+            const departmentEmployeeIds = employees?.filter((e:any) => e.department === currentUser.department).map((e:any) => e.id);
+            return requests.filter((r:any) => departmentEmployeeIds?.includes(r.employeeId));
+        }
+        return requests.filter((r:any) => r.employeeId === currentUser.id);
+    }, [requests, currentUser, userRole, employees]);
+
+    if (isUserLoading || isLoadingEmployees || isLoadingRequests) {
+        return <div className="p-8">Loading time off requests...</div>;
     }
 
   return (
@@ -135,9 +164,9 @@ export default function TimeOffPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {requests.map((request) => {
-                const employee = employees.find(
-                  (e) => e.id === request.employeeId
+              {visibleRequests.map((request: any) => {
+                const employee = employees?.find(
+                  (e: any) => e.id === request.employeeId
                 );
                 return (
                   <TableRow key={request.id}>

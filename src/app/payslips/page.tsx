@@ -16,8 +16,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
-import { useUser } from '@/firebase';
-import { employees, payslips, Payslip, Employee } from '@/lib/data';
+import { useUser, useCollection, useFirestore, useMemoFirebase } from '@/firebase';
 import { useMemo, useState } from 'react';
 import { Download, ChevronsUpDown, User, Check } from 'lucide-react';
 import {
@@ -34,42 +33,55 @@ import {
   CommandList,
 } from '@/components/ui/command';
 import { cn } from '@/lib/utils';
+import { collection } from 'firebase/firestore';
 
 type UserRole = 'employee' | 'hr';
 
 export default function PayslipsPage() {
   const { user, isUserLoading } = useUser();
+  const firestore = useFirestore();
+  
   const [selectedEmployeeId, setSelectedEmployeeId] = useState<string>('');
   const [isComboboxOpen, setIsComboboxOpen] = useState(false);
 
-  const { userRole, currentEmployee } = useMemo(() => {
-    if (!user) return { userRole: 'employee' as UserRole, currentEmployee: null };
+  const employeesQuery = useMemoFirebase(() => {
+    if (!firestore) return null;
+    return collection(firestore, 'employees');
+  }, [firestore]);
+  const { data: employees, isLoading: isLoadingEmployees } = useCollection(employeesQuery);
 
-    const currentUserEmail = user.email || 'olivia.m@nukari.com';
-    const employee = employees.find((e) => e.email === currentUserEmail);
+  const { userRole, currentEmployee } = useMemo(() => {
+    if (!user || !employees) return { userRole: 'employee' as UserRole, currentEmployee: null };
+
+    const currentUserEmail = user.email || '';
+    const employee = employees.find((e: any) => e.email === currentUserEmail);
 
     if (employee?.department === 'HR') {
       return { userRole: 'hr' as UserRole, currentEmployee: employee };
     }
 
     return { userRole: 'employee' as UserRole, currentEmployee: employee };
-  }, [user]);
+  }, [user, employees]);
 
-  const userPayslips = useMemo(() => {
-    const targetEmployeeId = userRole === 'hr' ? selectedEmployeeId : currentEmployee?.id;
-    if (!targetEmployeeId) return [];
-    return payslips.filter((p) => p.employeeId === targetEmployeeId);
+  const targetEmployeeId = useMemo(() => {
+      return userRole === 'hr' ? selectedEmployeeId : currentEmployee?.id;
   }, [userRole, selectedEmployeeId, currentEmployee]);
+
+  const payslipsQuery = useMemoFirebase(() => {
+    if (!firestore || !targetEmployeeId) return null;
+    return collection(firestore, 'employees', targetEmployeeId, 'payslips');
+  }, [firestore, targetEmployeeId]);
+  const { data: userPayslips, isLoading: isLoadingPayslips } = useCollection(payslipsQuery);
 
   const selectedEmployee = useMemo(() => {
     if (userRole === 'hr') {
-      return employees.find(e => e.id === selectedEmployeeId);
+      return employees?.find((e: any) => e.id === selectedEmployeeId);
     }
     return currentEmployee;
-  }, [userRole, selectedEmployeeId, currentEmployee]);
+  }, [userRole, selectedEmployeeId, currentEmployee, employees]);
 
 
-  if (isUserLoading) {
+  if (isUserLoading || isLoadingEmployees || isLoadingPayslips) {
     return <div className="p-8">Loading...</div>;
   }
   
@@ -103,7 +115,7 @@ export default function PayslipsPage() {
                     className="w-full md:w-[300px] justify-between"
                     >
                     {selectedEmployeeId
-                        ? employees.find((e) => e.id === selectedEmployeeId)?.name
+                        ? employees?.find((e: any) => e.id === selectedEmployeeId)?.name
                         : "Select employee..."}
                     <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                     </Button>
@@ -114,7 +126,7 @@ export default function PayslipsPage() {
                         <CommandList>
                             <CommandEmpty>No employee found.</CommandEmpty>
                             <CommandGroup>
-                                {employees.map((employee) => (
+                                {employees?.map((employee: any) => (
                                 <CommandItem
                                     key={employee.id}
                                     value={employee.name}
@@ -162,8 +174,8 @@ export default function PayslipsPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {userPayslips.length > 0 ? (
-                userPayslips.map((slip) => (
+              {userPayslips && userPayslips.length > 0 ? (
+                userPayslips.map((slip: any) => (
                   <TableRow key={slip.id}>
                     <TableCell className="font-medium">
                       {slip.month}, {slip.year}

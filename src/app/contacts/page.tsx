@@ -11,8 +11,7 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Mail, Phone, MessageSquare, Edit } from 'lucide-react';
-import { employees } from '@/lib/data';
-import { useUser } from '@/firebase';
+import { useUser, useCollection, useFirestore, useMemoFirebase } from '@/firebase';
 import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
@@ -26,30 +25,37 @@ import {
 } from '@/components/ui/dialog';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
+import { collection, doc, updateDoc, getDoc } from 'firebase/firestore';
 
 export default function ContactsPage() {
-  const { user } = useUser();
+  const { user, isUserLoading } = useUser();
+  const firestore = useFirestore();
   const router = useRouter();
 
-  // These would typically be managed in a database
-  const [importantContactIds, setImportantContactIds] = useState([
-    '2',
-    '3',
-    '6',
-  ]);
+  const [importantContactIds, setImportantContactIds] = useState<string[]>([]);
 
+  const employeesQuery = useMemoFirebase(() => {
+    if (!firestore) return null;
+    return collection(firestore, 'employees');
+  }, [firestore]);
+  const { data: employees, isLoading: isLoadingEmployees } = useCollection(employeesQuery);
+
+  const { currentUser, isHrUser } = useMemo(() => {
+    if (!user || !employees) return { currentUser: null, isHrUser: false };
+    const emp = employees.find((e: any) => e.email === user.email);
+    return {
+      currentUser: emp || null,
+      isHrUser: emp?.department === 'HR',
+    };
+  }, [user, employees]);
+
+  // In a real app, important contacts would be a user-specific setting
   const importantContacts = useMemo(() => {
-    return employees.filter((e) => importantContactIds.includes(e.id));
-  }, [importantContactIds]);
+      if (!employees) return [];
+      // Mocking important contacts for now
+      return employees.filter((e:any) => ['2', '3', '6'].includes(e.id));
+  }, [employees]);
 
-  const isHrUser = useMemo(() => {
-    if (!user) return false;
-    const currentUserEmail = user.email;
-    const currentEmployee = employees.find(
-      (e) => e.email === currentUserEmail
-    );
-    return currentEmployee?.department === 'HR';
-  }, [user]);
 
   const handleToggleImportant = (employeeId: string) => {
     setImportantContactIds((prev) =>
@@ -61,6 +67,10 @@ export default function ContactsPage() {
   
   const handleSendMessage = () => {
     router.push('/chat');
+  }
+
+  if (isUserLoading || isLoadingEmployees) {
+      return <div className="p-8">Loading contacts...</div>;
   }
 
   return (
@@ -83,7 +93,7 @@ export default function ContactsPage() {
                 </DialogDescription>
               </DialogHeader>
               <div className="space-y-4 py-4 max-h-96 overflow-y-auto">
-                {employees.map((employee) => (
+                {employees?.map((employee: any) => (
                   <div key={employee.id} className="flex items-center space-x-3 rounded-md border p-3">
                     <Checkbox
                       id={`contact-${employee.id}`}
@@ -115,7 +125,7 @@ export default function ContactsPage() {
           </CardDescription>
         </CardHeader>
         <CardContent className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {importantContacts.map((contact) => (
+          {importantContacts.map((contact: any) => (
             <Card key={contact.id} className="flex flex-col">
               <CardHeader className="flex items-center gap-4">
                 <Avatar className="h-20 w-20 border-2 border-primary">

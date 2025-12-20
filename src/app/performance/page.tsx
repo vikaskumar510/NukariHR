@@ -21,12 +21,12 @@ import {
   ChartConfig,
 } from '@/components/ui/chart';
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from 'recharts';
-import { employees, Employee } from '@/lib/data';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { TrendingUp } from 'lucide-react';
-import { useUser } from '@/firebase';
+import { useUser, useCollection, useFirestore, useMemoFirebase } from '@/firebase';
 import { useMemo } from 'react';
+import { collection } from 'firebase/firestore';
 
 const chartConfig = {
   count: {
@@ -37,7 +37,7 @@ const chartConfig = {
 
 type UserRole = 'employee' | 'manager' | 'hr';
 
-const calculatePerformanceDistribution = (employeeList: Employee[]) => {
+const calculatePerformanceDistribution = (employeeList: any[]) => {
     const distribution = [
         { rating: '1', count: 0 },
         { rating: '2', count: 0 },
@@ -57,14 +57,21 @@ const calculatePerformanceDistribution = (employeeList: Employee[]) => {
 
 export default function PerformancePage() {
   const { user, isUserLoading } = useUser();
+  const firestore = useFirestore();
+
+  const employeesQuery = useMemoFirebase(() => {
+    if (!firestore) return null;
+    return collection(firestore, 'employees');
+  }, [firestore]);
+  const { data: employees, isLoading: isLoadingEmployees } = useCollection(employeesQuery);
 
   const { currentEmployee, departmentEmployees, allEmployees, userRole } = useMemo(() => {
-    if (!user || !employees.length) {
+    if (!user || !employees) {
       return { currentEmployee: null, departmentEmployees: [], allEmployees: [], userRole: 'employee' as UserRole };
     }
     
-    const currentUserEmail = user.email || 'olivia.m@nukari.com';
-    const employee = employees.find(e => e.email === currentUserEmail);
+    const currentUserEmail = user.email || '';
+    const employee = employees.find((e: any) => e.email === currentUserEmail);
 
     if (!employee) {
         return { currentEmployee: null, departmentEmployees: [], allEmployees: [], userRole: 'employee' as UserRole };
@@ -77,27 +84,27 @@ export default function PerformancePage() {
       role = 'manager';
     }
 
-    let depEmployees = [];
+    let depEmployees: any[] = [];
     if (role === 'manager') {
         depEmployees = employees.filter(
-          (e) => e.department === employee.department && e.id !== employee.id
+          (e: any) => e.department === employee.department && e.id !== employee.id
         );
     }
     
-    let allEmps = [];
+    let allEmps: any[] = [];
     if (role === 'hr') {
-        allEmps = employees.filter(e => e.id !== employee.id);
+        allEmps = employees.filter((e: any) => e.id !== employee.id);
     }
 
 
     return { currentEmployee: employee, departmentEmployees: depEmployees, allEmployees: allEmps, userRole: role };
-  }, [user]);
+  }, [user, employees]);
 
-  const companyChartData = useMemo(() => calculatePerformanceDistribution(employees), []);
+  const companyChartData = useMemo(() => calculatePerformanceDistribution(employees || []), [employees]);
   const departmentChartData = useMemo(() => calculatePerformanceDistribution(departmentEmployees), [departmentEmployees]);
 
 
-  if (isUserLoading) {
+  if (isUserLoading || isLoadingEmployees) {
     return <div className="p-8">Loading performance data...</div>;
   }
   

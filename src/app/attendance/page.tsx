@@ -1,8 +1,7 @@
 'use client';
 
 import { useState, useMemo } from 'react';
-import { useUser } from '@/firebase';
-import { employees, attendanceData, Attendance } from '@/lib/data';
+import { useUser, useCollection, useFirestore, useMemoFirebase } from '@/firebase';
 import {
   Card,
   CardContent,
@@ -20,48 +19,61 @@ import {
 import { Calendar } from '@/components/ui/calendar';
 import { Badge } from '@/components/ui/badge';
 import { format, getDay, isSameDay, isValid } from 'date-fns';
+import { collection, doc } from 'firebase/firestore';
 
 type UserRole = 'employee' | 'manager' | 'hr';
+type AttendanceStatus = 'Present' | 'Absent' | 'Half-day' | 'On Leave';
 
 export default function AttendancePage() {
   const { user } = useUser();
+  const firestore = useFirestore();
   const [date, setDate] = useState<Date | undefined>(new Date(2024, 6, 1));
 
-  const { userRole, currentEmployee, visibleEmployees } = useMemo(() => {
-    if (!user) return { userRole: 'employee' as UserRole, currentEmployee: null, visibleEmployees: [] };
+  const employeesQuery = useMemoFirebase(() => {
+    if (!firestore) return null;
+    return collection(firestore, 'employees');
+  }, [firestore]);
+  const { data: employees, isLoading: isLoadingEmployees } = useCollection(employeesQuery);
 
-    const currentUserEmail = user.email || 'olivia.m@nukari.com';
-    const employee = employees.find((e) => e.email === currentUserEmail);
+  const { userRole, currentEmployee, visibleEmployees } = useMemo(() => {
+    if (!user || !employees) return { userRole: 'employee' as UserRole, currentEmployee: null, visibleEmployees: [] };
+
+    const currentUserEmail = user.email || '';
+    const employee = employees.find((e: any) => e.email === currentUserEmail);
 
     let role: UserRole = 'employee';
     if (employee?.department === 'HR') role = 'hr';
     else if (employee?.title.includes('Manager') || employee?.title.includes('Director')) role = 'manager';
 
-    let filteredEmployees = [];
-    if (role === 'hr') {
+    let filteredEmployees: any[] = [];
+    if (role === 'hr' && employees) {
       filteredEmployees = employees;
-    } else if (role === 'manager' && employee) {
-      filteredEmployees = employees.filter(e => e.department === employee.department);
+    } else if (role === 'manager' && employee && employees) {
+      filteredEmployees = employees.filter((e: any) => e.department === employee.department);
     } else if (employee) {
       filteredEmployees = [employee];
     }
 
     return { userRole: role, currentEmployee: employee, visibleEmployees: filteredEmployees };
-  }, [user]);
+  }, [user, employees]);
 
   const [selectedEmployeeId, setSelectedEmployeeId] = useState<string>(currentEmployee?.id || '');
 
-  const currentAttendance = useMemo(() => {
+  const attendanceQuery = useMemoFirebase(() => {
     const employeeId = userRole === 'employee' ? currentEmployee?.id : selectedEmployeeId;
-    return employeeId ? attendanceData[employeeId] || [] : [];
-  }, [userRole, currentEmployee, selectedEmployeeId]);
+    if (!firestore || !employeeId) return null;
+    return collection(firestore, 'employees', employeeId, 'attendance');
+  }, [firestore, userRole, currentEmployee, selectedEmployeeId]);
+
+  const { data: currentAttendance, isLoading: isLoadingAttendance } = useCollection(attendanceQuery);
+
 
   const getStatusForDay = (day: Date) => {
-    const record = currentAttendance.find(a => isSameDay(new Date(a.date), day));
+    const record = currentAttendance?.find((a: any) => isSameDay(new Date(a.date), day));
     return record?.status;
   };
 
-  const statusColors: Record<Attendance['status'], string> = {
+  const statusColors: Record<AttendanceStatus, string> = {
     Present: 'bg-green-500',
     Absent: 'bg-red-500',
     'Half-day': 'bg-yellow-500',
@@ -91,11 +103,16 @@ export default function AttendancePage() {
   };
 
   const attendanceSummary = useMemo(() => {
-    return currentAttendance.reduce((acc, record) => {
+    if (!currentAttendance) return {};
+    return currentAttendance.reduce((acc, record: any) => {
       acc[record.status] = (acc[record.status] || 0) + 1;
       return acc;
-    }, {} as Record<Attendance['status'], number>);
+    }, {} as Record<AttendanceStatus, number>);
   }, [currentAttendance]);
+
+  if (isLoadingEmployees) {
+      return <div className="p-8">Loading...</div>
+  }
 
   return (
     <div className="flex-1 space-y-4 p-4 md:p-8 pt-6">
@@ -117,7 +134,7 @@ export default function AttendancePage() {
                 <SelectValue placeholder="Select an employee..." />
               </SelectTrigger>
               <SelectContent>
-                {visibleEmployees.map((e) => (
+                {visibleEmployees.map((e: any) => (
                   <SelectItem key={e.id} value={e.id}>
                     {e.name}
                   </SelectItem>
@@ -142,20 +159,22 @@ export default function AttendancePage() {
             </div>
           </CardHeader>
           <CardContent className="flex justify-center">
-            <Calendar
-              mode="single"
-              selected={date}
-              onSelect={setDate}
-              month={new Date(2024, 6, 1)}
-              className="p-0"
-              components={{
-                Day: (props) => <DayWithStatus date={props.date} />,
-              }}
-              classNames={{
-                day_selected: "bg-transparent text-primary-foreground",
-                day: "h-12 w-12",
-              }}
-            />
+             {isLoadingAttendance ? <p>Loading attendance...</p> : 
+                <Calendar
+                mode="single"
+                selected={date}
+                onSelect={setDate}
+                month={new Date(2024, 6, 1)}
+                className="p-0"
+                components={{
+                    Day: (props) => <DayWithStatus date={props.date} />,
+                }}
+                classNames={{
+                    day_selected: "bg-transparent text-primary-foreground",
+                    day: "h-12 w-12",
+                }}
+                />
+             }
           </CardContent>
         </Card>
         <Card>
@@ -167,15 +186,16 @@ export default function AttendancePage() {
              {Object.entries(attendanceSummary).map(([status, count]) => (
                 <div key={status} className="flex items-center justify-between">
                     <div className='flex items-center gap-2'>
-                        <div className={`w-3 h-3 rounded-full ${statusColors[status as Attendance['status']]}`}></div>
+                        <div className={`w-3 h-3 rounded-full ${statusColors[status as AttendanceStatus]}`}></div>
                         <span className="text-sm font-medium">{status}</span>
                     </div>
                     <Badge variant="secondary">{count} days</Badge>
                 </div>
              ))}
-              {Object.keys(attendanceSummary).length === 0 && (
+              {Object.keys(attendanceSummary).length === 0 && !isLoadingAttendance && (
                 <p className="text-sm text-muted-foreground text-center py-8">No attendance data for this month.</p>
               )}
+               {isLoadingAttendance && <p className="text-sm text-muted-foreground text-center py-8">Loading summary...</p>}
           </CardContent>
         </Card>
       </div>

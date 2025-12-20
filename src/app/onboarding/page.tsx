@@ -17,7 +17,6 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { Progress } from '@/components/ui/progress';
-import { employees, onboardingTasks } from '@/lib/data';
 import { useState, useMemo } from 'react';
 import {
   Accordion,
@@ -25,8 +24,8 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from '@/components/ui/accordion';
-
-const newHires = employees.filter((e) => e.onboardingStatus !== 'Completed');
+import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
+import { collection, doc, updateDoc } from 'firebase/firestore';
 
 const taskCategories = {
     'HR & Paperwork': ['Complete HR paperwork (W-4, I-9)', 'Review company handbook'],
@@ -36,40 +35,48 @@ const taskCategories = {
 }
 
 export default function OnboardingPage() {
+  const firestore = useFirestore();
+  
+  const employeesQuery = useMemoFirebase(() => {
+    if (!firestore) return null;
+    return collection(firestore, 'employees');
+  }, [firestore]);
+  const { data: employees, isLoading: isLoadingEmployees } = useCollection(employeesQuery);
+
+  const newHires = useMemo(() => employees?.filter((e: any) => e.onboardingStatus !== 'Completed') || [], [employees]);
+
   const [selectedHireId, setSelectedHireId] = useState(newHires[0]?.id || '');
-  const [tasks, setTasks] = useState(onboardingTasks);
+
+  const tasksQuery = useMemoFirebase(() => {
+    if (!firestore || !selectedHireId) return null;
+    return collection(firestore, 'employees', selectedHireId, 'onboardingTasks');
+  }, [firestore, selectedHireId]);
+  const { data: tasks, isLoading: isLoadingTasks } = useCollection(tasksQuery);
 
   const selectedHire = useMemo(
-    () => employees.find((e) => e.id === selectedHireId),
-    [selectedHireId]
+    () => employees?.find((e: any) => e.id === selectedHireId),
+    [selectedHireId, employees]
   );
 
-  const currentTasks = useMemo(
-      () => tasks[selectedHireId] || [],
-      [tasks, selectedHireId]
-  )
-
   const progress = useMemo(() => {
-    const completedTasks = currentTasks.filter((t) => t.completed).length;
-    return currentTasks.length > 0
-      ? (completedTasks / currentTasks.length) * 100
-      : 0;
-  }, [currentTasks]);
+    if (!tasks || tasks.length === 0) return 0;
+    const completedTasks = tasks.filter((t: any) => t.completed).length;
+    return (completedTasks / tasks.length) * 100;
+  }, [tasks]);
 
-  const handleTaskToggle = (taskId: string) => {
-    setTasks(prevTasks => {
-        const newTasksForHire = prevTasks[selectedHireId].map(task => 
-            task.id === taskId ? { ...task, completed: !task.completed } : task
-        );
-        return {
-            ...prevTasks,
-            [selectedHireId]: newTasksForHire
-        };
-    })
+  const handleTaskToggle = async (taskId: string, currentStatus: boolean) => {
+    if (!firestore || !selectedHireId) return;
+    const taskDocRef = doc(firestore, 'employees', selectedHireId, 'onboardingTasks', taskId);
+    await updateDoc(taskDocRef, { completed: !currentStatus });
   };
 
   const getTasksForCategory = (category: string) => {
-      return currentTasks.filter(task => taskCategories[category as keyof typeof taskCategories]?.includes(task.title))
+      if (!tasks) return [];
+      return tasks.filter((task: any) => taskCategories[category as keyof typeof taskCategories]?.includes(task.title))
+  }
+
+  if (isLoadingEmployees) {
+    return <div className="p-8">Loading...</div>;
   }
 
   return (
@@ -86,12 +93,12 @@ export default function OnboardingPage() {
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
-          <Select onValueChange={setSelectedHireId} value={selectedHireId}>
+          <Select onValueChange={setSelectedHireId} defaultValue={selectedHireId || newHires[0]?.id}>
             <SelectTrigger className="w-full md:w-1/2">
               <SelectValue placeholder="Select a new hire..." />
             </SelectTrigger>
             <SelectContent>
-              {newHires.map((hire) => (
+              {newHires.map((hire: any) => (
                 <SelectItem key={hire.id} value={hire.id}>
                   {hire.name} - {hire.title}
                 </SelectItem>
@@ -121,7 +128,7 @@ export default function OnboardingPage() {
                 <div className="space-y-2">
                     <div className="flex justify-between text-sm text-muted-foreground">
                         <span>Progress</span>
-                        <span>{Math.round(progress)}%</span>
+                        <span>{isLoadingTasks ? 'Loading...' : `${Math.round(progress)}%`}</span>
                     </div>
                   <Progress value={progress} />
                 </div>
@@ -140,12 +147,12 @@ export default function OnboardingPage() {
                         <AccordionTrigger className="text-lg font-medium">{category}</AccordionTrigger>
                         <AccordionContent>
                             <div className="space-y-4 pl-2">
-                            {categoryTasks.map((task) => (
+                            {categoryTasks.map((task: any) => (
                                 <div key={task.id} className="flex items-center space-x-3">
                                 <Checkbox
                                     id={`task-${task.id}`}
                                     checked={task.completed}
-                                    onCheckedChange={() => handleTaskToggle(task.id)}
+                                    onCheckedChange={() => handleTaskToggle(task.id, task.completed)}
                                 />
                                 <Label
                                     htmlFor={`task-${task.id}`}
