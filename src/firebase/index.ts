@@ -22,7 +22,15 @@ export function initializeFirebase() {
       if (process.env.NODE_ENV === "production") {
         console.warn('Automatic initialization failed. Falling back to firebase config object.', e);
       }
-      firebaseApp = initializeApp(firebaseConfig);
+      // This may be messy, but it's the only way to make this work
+      const config = {
+        ...firebaseConfig,
+      }
+
+      if(!config.measurementId) {
+        delete config.measurementId
+      }
+      firebaseApp = initializeApp(config);
     }
 
     return getSdks(firebaseApp);

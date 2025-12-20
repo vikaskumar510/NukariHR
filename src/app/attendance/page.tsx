@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { useUser, useCollection, useFirestore, useMemoFirebase } from '@/firebase';
 import {
   Card,
@@ -47,9 +47,9 @@ export default function AttendancePage() {
 
     let filteredEmployees: any[] = [];
     if (role === 'hr' && employees) {
-      filteredEmployees = employees;
+      filteredEmployees = employees.filter(e => e.companyId === employee.companyId);
     } else if (role === 'manager' && employee && employees) {
-      filteredEmployees = employees.filter((e: any) => e.department === employee.department);
+      filteredEmployees = employees.filter((e: any) => e.department === employee.department && e.companyId === employee.companyId);
     } else if (employee) {
       filteredEmployees = [employee];
     }
@@ -57,13 +57,20 @@ export default function AttendancePage() {
     return { userRole: role, currentEmployee: employee, visibleEmployees: filteredEmployees };
   }, [user, employees]);
 
-  const [selectedEmployeeId, setSelectedEmployeeId] = useState<string>(currentEmployee?.id || '');
+  const [selectedEmployeeId, setSelectedEmployeeId] = useState<string>('');
+
+  useEffect(() => {
+    if (userRole === 'employee' && currentEmployee) {
+      setSelectedEmployeeId(currentEmployee.id);
+    } else if ((userRole === 'manager' || userRole === 'hr') && visibleEmployees.length > 0 && !selectedEmployeeId) {
+      setSelectedEmployeeId(visibleEmployees[0].id);
+    }
+  }, [userRole, currentEmployee, visibleEmployees, selectedEmployeeId]);
 
   const attendanceQuery = useMemoFirebase(() => {
-    const employeeId = userRole === 'employee' ? currentEmployee?.id : selectedEmployeeId;
-    if (!firestore || !employeeId) return null;
-    return collection(firestore, 'employees', employeeId, 'attendance');
-  }, [firestore, userRole, currentEmployee, selectedEmployeeId]);
+    if (!firestore || !selectedEmployeeId) return null;
+    return collection(firestore, 'employees', selectedEmployeeId, 'attendance');
+  }, [firestore, selectedEmployeeId]);
 
   const { data: currentAttendance, isLoading: isLoadingAttendance } = useCollection(attendanceQuery);
 
@@ -129,7 +136,7 @@ export default function AttendancePage() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <Select onValueChange={setSelectedEmployeeId} defaultValue={selectedEmployeeId}>
+            <Select onValueChange={setSelectedEmployeeId} value={selectedEmployeeId}>
               <SelectTrigger className="w-full md:w-[300px]">
                 <SelectValue placeholder="Select an employee..." />
               </SelectTrigger>

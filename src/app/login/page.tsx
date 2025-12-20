@@ -447,7 +447,7 @@ export default function LoginPage() {
                             <SelectValue placeholder="Select a role" />
                         </SelectTrigger>
                         <SelectContent>
-                            {departmentsAndRoles[department].map(role => (
+                            {departmentsAndRoles[department]?.map(role => (
                                 <SelectItem key={role} value={role}>{role}</SelectItem>
                             ))}
                         </SelectContent>
@@ -498,62 +498,12 @@ export default function LoginPage() {
       </div>
       <Card className="w-full max-w-sm">
         <Tabs defaultValue="signin-password" onValueChange={handleTabChange} className="w-full">
-          <TabsList className="grid w-full grid-cols-3">
+          <TabsList className="grid w-full grid-cols-2">
             <TabsTrigger value="signin-password">Password</TabsTrigger>
-            <TabsTrigger value="signin-otp">OTP Only</TabsTrigger>
             <TabsTrigger value="signup">Sign Up</TabsTrigger>
           </TabsList>
           <TabsContent value="signin-password">
             {renderPasswordSignInSteps()}
-          </TabsContent>
-           <TabsContent value="signin-otp">
-            <CardHeader>
-              <CardTitle className="text-2xl">Sign in with OTP</CardTitle>
-              <CardDescription>
-                We'll send a temporary code to your email address.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="grid gap-4">
-             {!otpSent ? (
-                <div className="grid gap-2">
-                    <Label htmlFor="email-otp-signin">Email</Label>
-                    <Input
-                    id="email-otp-signin"
-                    type="email"
-                    placeholder="m@example.com"
-                    required
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    />
-                </div>
-              ) : (
-                <div className="grid gap-2">
-                    <Button variant="ghost" size="sm" className="w-fit p-0 h-auto" onClick={() => setOtpSent(false)}><ArrowLeft className="mr-2 h-4 w-4" /> Go Back</Button>
-                    <Label htmlFor="otp-input">One-Time Password</Label>
-                    <Input
-                    id="otp-input"
-                    type="text"
-                    placeholder="123456"
-                    required
-                    value={otp}
-                    onChange={(e) => setOtp(e.target.value)}
-                    />
-                </div>
-              )}
-
-              {error && <p className="text-sm text-destructive">{error}</p>}
-            </CardContent>
-            <CardFooter>
-                {!otpSent ? (
-                    <Button onClick={handleSendOtp} className="w-full">
-                        Send OTP
-                    </Button>
-                ) : (
-                    <Button onClick={handleOtpLogin} className="w-full">
-                        Sign in with OTP
-                    </Button>
-                )}
-            </CardFooter>
           </TabsContent>
           <TabsContent value="signup">
             {renderSignUpSteps()}

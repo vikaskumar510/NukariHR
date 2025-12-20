@@ -17,14 +17,14 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { Progress } from '@/components/ui/progress';
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import {
   Accordion,
   AccordionContent,
   AccordionItem,
   AccordionTrigger,
 } from '@/components/ui/accordion';
-import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
+import { useUser, useCollection, useFirestore, useMemoFirebase } from '@/firebase';
 import { collection, doc, updateDoc } from 'firebase/firestore';
 
 const taskCategories = {
@@ -36,6 +36,7 @@ const taskCategories = {
 
 export default function OnboardingPage() {
   const firestore = useFirestore();
+  const { user } = useUser();
   
   const employeesQuery = useMemoFirebase(() => {
     if (!firestore) return null;
@@ -43,9 +44,20 @@ export default function OnboardingPage() {
   }, [firestore]);
   const { data: employees, isLoading: isLoadingEmployees } = useCollection(employeesQuery);
 
-  const newHires = useMemo(() => employees?.filter((e: any) => e.onboardingStatus !== 'Completed') || [], [employees]);
+  const { newHires, currentUser } = useMemo(() => {
+      if (!employees || !user) return { newHires: [], currentUser: null };
+      const emp = employees.find((e: any) => e.email === user.email);
+      const companyNewHires = employees.filter((e: any) => e.companyId === emp?.companyId && e.onboardingStatus !== 'Completed');
+      return { newHires: companyNewHires, currentUser: emp };
+  }, [employees, user]);
 
-  const [selectedHireId, setSelectedHireId] = useState(newHires[0]?.id || '');
+  const [selectedHireId, setSelectedHireId] = useState('');
+
+  useEffect(() => {
+    if (newHires.length > 0 && !selectedHireId) {
+      setSelectedHireId(newHires[0].id);
+    }
+  }, [newHires, selectedHireId]);
 
   const tasksQuery = useMemoFirebase(() => {
     if (!firestore || !selectedHireId) return null;
@@ -93,7 +105,7 @@ export default function OnboardingPage() {
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
-          <Select onValueChange={setSelectedHireId} defaultValue={selectedHireId || newHires[0]?.id}>
+          <Select onValueChange={setSelectedHireId} value={selectedHireId}>
             <SelectTrigger className="w-full md:w-1/2">
               <SelectValue placeholder="Select a new hire..." />
             </SelectTrigger>
@@ -140,6 +152,7 @@ export default function OnboardingPage() {
             <Accordion type="multiple" defaultValue={Object.keys(taskCategories)} className="w-full">
               {Object.keys(taskCategories).map(category => {
                   const categoryTasks = getTasksForCategory(category);
+                  if (isLoadingTasks) return null;
                   if (categoryTasks.length === 0) return null;
 
                   return (
@@ -171,7 +184,7 @@ export default function OnboardingPage() {
                 })}
             </Accordion>
           )}
-           {!selectedHire && newHires.length === 0 && (
+           {!selectedHire && newHires.length === 0 && !isLoadingEmployees && (
                 <div className="text-center py-10">
                     <p className="text-muted-foreground">No new hires are currently being onboarded.</p>
                 </div>
