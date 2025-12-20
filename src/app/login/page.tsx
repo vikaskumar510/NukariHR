@@ -59,6 +59,7 @@ export default function LoginPage() {
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [gender, setGender] = useState('');
+  const [companyName, setCompanyName] = useState('');
   const [department, setDepartment] = useState<Department | ''>('');
   const [role, setRole] = useState('');
 
@@ -160,8 +161,8 @@ export default function LoginPage() {
   
   const handleSignUp = async () => {
     setError(null);
-    if (!auth || !department || !role) {
-        setError("Please select your department and role.");
+    if (!auth || !department || !role || !companyName) {
+        setError("Please fill out all fields.");
         return;
     }
     try {
@@ -170,6 +171,7 @@ export default function LoginPage() {
       const userCredential = await createUserWithEmailAndPassword(auth, email, password);
       // You would then typically create a user document in Firestore with the extra details.
       console.log("User created:", userCredential.user.uid);
+      console.log("Company:", companyName, "Dept:", department, "Role:", role);
       router.push('/dashboard');
     } catch (e: any) {
       setError(e.message);
@@ -394,6 +396,10 @@ export default function LoginPage() {
                 </CardDescription>
               </CardHeader>
               <CardContent className="grid gap-4">
+                <div className="grid gap-2">
+                    <Label htmlFor="company-name">Company Name</Label>
+                    <Input id="company-name" placeholder="Your Company LLC" required value={companyName} onChange={(e) => setCompanyName(e.target.value)} />
+                </div>
                 <div className="grid gap-2">
                     <Label htmlFor="department">Department</Label>
                     <Select value={department} onValueChange={(value) => {

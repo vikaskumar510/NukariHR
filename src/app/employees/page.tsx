@@ -1,3 +1,5 @@
+
+'use client';
 import {
   Card,
   CardContent,
@@ -26,10 +28,31 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { useUser } from '@/firebase';
+import { useMemo } from 'react';
 
-const departments = ['All', 'Engineering', 'Sales', 'Marketing', 'HR', 'Design'];
+const departments = ['All', 'Engineering', 'Sales', 'Marketing', 'HR', 'Design', 'Finance'];
 
 export default function EmployeesPage() {
+  const { user } = useUser();
+
+  const { visibleEmployees, currentUser } = useMemo(() => {
+    if (!user) {
+      return { visibleEmployees: [], currentUser: null };
+    }
+    const currentUserEmail = user.email || 'noah.k@nukari.com';
+    const currentEmployee = employees.find(e => e.email === currentUserEmail);
+
+    if (currentEmployee?.department === 'HR') {
+      const companyEmployees = employees.filter(e => e.companyName === currentEmployee.companyName);
+      return { visibleEmployees: companyEmployees, currentUser: currentEmployee };
+    }
+
+    return { visibleEmployees: [], currentUser: currentEmployee };
+  }, [user]);
+
+  const displayEmployees = visibleEmployees.length > 0 ? visibleEmployees : [currentUser].filter(Boolean);
+
   return (
     <div className="flex-1 space-y-4 p-4 md:p-8 pt-6">
       <div className="flex items-center justify-between space-y-2">
@@ -65,6 +88,7 @@ export default function EmployeesPage() {
                       </TableHead>
                       <TableHead>Name</TableHead>
                       <TableHead>Title</TableHead>
+                      <TableHead>Company</TableHead>
                       <TableHead className="hidden md:table-cell">
                         Department
                       </TableHead>
@@ -77,7 +101,7 @@ export default function EmployeesPage() {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {employees
+                    {displayEmployees
                       .filter((e) => dep === 'All' || e.department === dep)
                       .map((employee) => (
                         <TableRow key={employee.id}>
@@ -97,6 +121,7 @@ export default function EmployeesPage() {
                             {employee.name}
                           </TableCell>
                           <TableCell>{employee.title}</TableCell>
+                          <TableCell>{employee.companyName}</TableCell>
                           <TableCell className="hidden md:table-cell">
                             {employee.department}
                           </TableCell>

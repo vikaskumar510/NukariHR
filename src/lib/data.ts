@@ -11,6 +11,7 @@ export type Employee = {
   lastReview: string;
   nextReview: string;
   onboardingStatus: 'Completed' | 'In Progress' | 'Not Started';
+  companyName: string;
 };
 
 export type TimeOffRequest = {
@@ -66,6 +67,7 @@ export const employees: Employee[] = [
     lastReview: '2024-03-15',
     nextReview: '2024-09-15',
     onboardingStatus: 'Completed',
+    companyName: 'Nukari',
   },
   {
     id: '2',
@@ -80,6 +82,7 @@ export const employees: Employee[] = [
     lastReview: '2024-01-20',
     nextReview: '2024-07-20',
     onboardingStatus: 'Completed',
+    companyName: 'Nukari',
   },
   {
     id: '3',
@@ -94,6 +97,7 @@ export const employees: Employee[] = [
     lastReview: '2024-04-10',
     nextReview: '2024-10-10',
     onboardingStatus: 'Completed',
+    companyName: 'Nukari',
   },
   {
     id: '4',
@@ -108,6 +112,7 @@ export const employees: Employee[] = [
     lastReview: '2024-02-01',
     nextReview: '2024-08-01',
     onboardingStatus: 'Completed',
+    companyName: 'Innovate Inc',
   },
   {
     id: '5',
@@ -122,6 +127,7 @@ export const employees: Employee[] = [
     lastReview: '2024-05-05',
     nextReview: '2024-11-05',
     onboardingStatus: 'Completed',
+    companyName: 'Nukari',
   },
   {
     id: '6',
@@ -131,11 +137,12 @@ export const employees: Employee[] = [
     email: 'noah.k@nukari.com',
     phone: '123-456-7895',
     status: 'Active',
-avatarUrl: 'https://picsum.photos/seed/avatar6/100/100',
+    avatarUrl: 'https://picsum.photos/seed/avatar6/100/100',
     performanceScore: 4.3,
     lastReview: '2024-06-01',
     nextReview: '2024-12-01',
     onboardingStatus: 'Completed',
+    companyName: 'Nukari',
   },
   {
     id: '7',
@@ -150,6 +157,7 @@ avatarUrl: 'https://picsum.photos/seed/avatar6/100/100',
     lastReview: 'N/A',
     nextReview: '2024-12-15',
     onboardingStatus: 'In Progress',
+    companyName: 'Innovate Inc',
   },
   {
     id: '8',
@@ -164,6 +172,7 @@ avatarUrl: 'https://picsum.photos/seed/avatar6/100/100',
     lastReview: 'N/A',
     nextReview: '2025-01-10',
     onboardingStatus: 'In Progress',
+    companyName: 'Nukari',
   },
 ];
 
