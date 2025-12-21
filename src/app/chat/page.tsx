@@ -10,7 +10,7 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Send, Search, Hash, MessageSquare, ArrowLeft } from 'lucide-react';
+import { Send, Search, MessageSquare, ArrowLeft } from 'lucide-react';
 import { useState, useRef, useMemo, useEffect } from 'react';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
@@ -30,6 +30,8 @@ import {
   serverTimestamp,
   orderBy,
   limit,
+  setDoc,
+  updateDoc,
 } from 'firebase/firestore';
 
 type ChatParticipant = {
@@ -106,8 +108,8 @@ export default function ChatPage() {
     
     if (chatDocSnap.empty) {
         // Create chat document if it doesn't exist
-        await addDoc(collection(firestore, 'chats'), {
-            id: chatId, // Explicitly set ID if needed by rules, though path is key
+        await setDoc(chatDocRef, {
+            id: chatId, // Explicitly set ID
             participants: [currentUser.id, selectedUser.id],
             participantNames: [currentUser.name, selectedUser.name],
             lastMessage: '',
@@ -133,7 +135,7 @@ export default function ChatPage() {
     // Also update the last message on the chat document for previews
     const chatDocRef = doc(firestore, 'chats', activeChatId);
     // This is fire-and-forget for quick UI response
-    addDoc(collection(firestore, 'chats'), { lastMessage: newMessage, timestamp: serverTimestamp() });
+    updateDoc(chatDocRef, { lastMessage: newMessage, timestamp: serverTimestamp() });
     
     setNewMessage('');
   };
