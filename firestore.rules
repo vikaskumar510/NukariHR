@@ -57,6 +57,30 @@ service cloud.firestore {
     function isExistingOwner(userId) {
       return isOwner(userId) && resource != null;
     }
+
+    /**
+     * Retrieves the employee profile for a given user ID.
+     */
+    function getEmployeeProfile(employeeId) {
+      return get(/databases/$(database)/documents/employees/$(employeeId)).data;
+    }
+
+    /**
+     * Checks if the requesting user belongs to the same company as the
+     * companyId specified in the path.
+     */
+     function isSameCompany(companyId) {
+       let userProfile = getEmployeeProfile(request.auth.uid);
+       return userProfile.companyId == companyId;
+     }
+
+    /**
+     * Checks if the requesting user has the 'HR' role within their company.
+     */
+     function isHrUser() {
+        let userProfile = getEmployeeProfile(request.auth.uid);
+        return userProfile.department == 'HR';
+     }
     
     /**
      * Validates that the 'id' field of a new Employee profile matches the
@@ -87,6 +111,19 @@ service cloud.firestore {
      */
     function isSubdocumentDataImmutable() {
       return request.resource.data.employeeId == resource.data.employeeId;
+    }
+    
+    /**
+     * @description Rules for company-wide settings.
+     * @path /companies/{companyId}
+     * @allow (get, list) Any employee can read their own company's settings.
+     * @allow (update) Only HR users can update their company's settings.
+     * @deny (create, delete) Creation and deletion should be handled by a trusted backend process.
+     */
+    match /companies/{companyId} {
+      allow get, list: if isSignedIn() && isSameCompany(companyId);
+      allow update: if isSignedIn() && isSameCompany(companyId) && isHrUser();
+      allow create, delete: if false;
     }
 
     /**
@@ -184,3 +221,5 @@ service cloud.firestore {
     }
   }
 }
+
+    

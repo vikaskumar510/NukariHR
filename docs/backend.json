@@ -231,6 +231,33 @@
         "netSalary",
         "fileUrl"
       ]
+    },
+    "Company": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Company",
+      "type": "object",
+      "description": "Represents company-wide settings and information.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Company, typically the companyId."
+        },
+        "companyName": {
+          "type": "string",
+          "description": "The name of the company."
+        },
+        "importantContactIds": {
+          "type": "array",
+          "description": "An array of employee IDs marked as important contacts for the company.",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "companyName"
+      ]
     }
   },
   "auth": {
@@ -241,6 +268,22 @@
   },
   "firestore": {
     "structure": [
+      {
+        "path": "/companies/{companyId}",
+        "definition": {
+          "entityName": "Company",
+          "schema": {
+            "$ref": "#/backend/entities/Company"
+          },
+          "description": "Stores company-wide settings and data, such as important contacts.",
+          "params": [
+            {
+              "name": "companyId",
+              "description": "The unique identifier for the company."
+            }
+          ]
+        }
+      },
       {
         "path": "/employees/{employeeId}",
         "definition": {
@@ -341,3 +384,4 @@
     "reasoning": "The Firestore data structure is designed to support NukariHR's core features: Employee Profiles, Time-Off Management, Performance Tracking, Onboarding Workflow and Payroll. The structure prioritizes Authorization Independence and QAPs through denormalization and structural segregation. The design employs hierarchical paths for user-owned data and a consistent naming convention to ensure clarity and maintainability.\n\n**Authorization Independence:** Access to TimeOffRequests, PerformanceReviews, OnboardingTasks and Payslips is controlled by the employee's ID in the path (`/employees/{employeeId}/timeOffRequests/{timeOffRequestId}`). This eliminates the need for `get()` calls in security rules to verify ownership. Instead, the security rules can directly enforce that the `employeeId` matches the authenticated user's ID (`request.auth.uid`).\n\n**QAPs (Rules are not Filters):** The structure supports secure `list` operations.  Access to collections like `timeOffRequests` is based on the employee's ID, allowing listing of time-off requests only for the authenticated user (`/employees/{employeeId}/timeOffRequests`). This segregation prevents unauthorized access to other employees' data. Segregation is achieved because each subcollection's security posture is based on the `employeeId` in the path.\n\n**Choice of using subcollections:** Subcollections are used for TimeOffRequests, PerformanceReviews, OnboardingTasks and Payslips to reflect the 1:N relationship between employees and these entities. This structure also helps keep the top-level 'employees' collection smaller and more manageable."
   }
 }
+    
