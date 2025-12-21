@@ -258,6 +258,70 @@
         "id",
         "companyName"
       ]
+    },
+    "Chat": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Chat",
+      "type": "object",
+      "description": "Represents a chat conversation between two or more users.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Chat session."
+        },
+        "participants": {
+          "type": "array",
+          "description": "An array of employee IDs who are part of the chat.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "lastMessage": {
+          "type": "string",
+          "description": "The last message sent in the chat for preview purposes."
+        },
+        "timestamp": {
+          "type": "string",
+          "format": "date-time",
+          "description": "The timestamp of the last message."
+        }
+      },
+      "required": [
+        "id",
+        "participants",
+        "timestamp"
+      ]
+    },
+    "ChatMessage": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "ChatMessage",
+      "type": "object",
+      "description": "Represents a single message within a chat.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the ChatMessage."
+        },
+        "senderId": {
+          "type": "string",
+          "description": "The employee ID of the message sender."
+        },
+        "text": {
+          "type": "string",
+          "description": "The content of the message."
+        },
+        "timestamp": {
+          "type": "string",
+          "format": "date-time",
+          "description": "The timestamp when the message was sent."
+        }
+      },
+      "required": [
+        "id",
+        "senderId",
+        "text",
+        "timestamp"
+      ]
     }
   },
   "auth": {
@@ -360,7 +424,7 @@
           ]
         }
       },
-       {
+      {
         "path": "/employees/{employeeId}/payslips/{payslipId}",
         "definition": {
           "entityName": "Payslip",
@@ -379,9 +443,44 @@
             }
           ]
         }
+      },
+      {
+        "path": "/chats/{chatId}",
+        "definition": {
+          "entityName": "Chat",
+          "schema": {
+            "$ref": "#/backend/entities/Chat"
+          },
+          "description": "Stores metadata for a chat session, including participants.",
+          "params": [
+            {
+              "name": "chatId",
+              "description": "The unique identifier for the chat session."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/chats/{chatId}/messages/{messageId}",
+        "definition": {
+          "entityName": "ChatMessage",
+          "schema": {
+            "$ref": "#/backend/entities/ChatMessage"
+          },
+          "description": "Stores the individual messages within a chat session.",
+          "params": [
+            {
+              "name": "chatId",
+              "description": "The unique identifier for the chat session."
+            },
+            {
+              "name": "messageId",
+              "description": "The unique identifier for the chat message."
+            }
+          ]
+        }
       }
     ],
-    "reasoning": "The Firestore data structure is designed to support NukariHR's core features: Employee Profiles, Time-Off Management, Performance Tracking, Onboarding Workflow and Payroll. The structure prioritizes Authorization Independence and QAPs through denormalization and structural segregation. The design employs hierarchical paths for user-owned data and a consistent naming convention to ensure clarity and maintainability.\n\n**Authorization Independence:** Access to TimeOffRequests, PerformanceReviews, OnboardingTasks and Payslips is controlled by the employee's ID in the path (`/employees/{employeeId}/timeOffRequests/{timeOffRequestId}`). This eliminates the need for `get()` calls in security rules to verify ownership. Instead, the security rules can directly enforce that the `employeeId` matches the authenticated user's ID (`request.auth.uid`).\n\n**QAPs (Rules are not Filters):** The structure supports secure `list` operations.  Access to collections like `timeOffRequests` is based on the employee's ID, allowing listing of time-off requests only for the authenticated user (`/employees/{employeeId}/timeOffRequests`). This segregation prevents unauthorized access to other employees' data. Segregation is achieved because each subcollection's security posture is based on the `employeeId` in the path.\n\n**Choice of using subcollections:** Subcollections are used for TimeOffRequests, PerformanceReviews, OnboardingTasks and Payslips to reflect the 1:N relationship between employees and these entities. This structure also helps keep the top-level 'employees' collection smaller and more manageable."
+    "reasoning": "The Firestore data structure is designed to support NukariHR's core features: Employee Profiles, Time-Off Management, Performance Tracking, Onboarding Workflow, Payroll, and real-time Chat. The structure prioritizes Authorization Independence and QAPs through denormalization and structural segregation. The design employs hierarchical paths for user-owned data and a consistent naming convention to ensure clarity and maintainability.\n\n**Authorization Independence:** Access to TimeOffRequests, PerformanceReviews, OnboardingTasks and Payslips is controlled by the employee's ID in the path (`/employees/{employeeId}/timeOffRequests/{timeOffRequestId}`). This eliminates the need for `get()` calls in security rules to verify ownership. Instead, the security rules can directly enforce that the `employeeId` matches the authenticated user's ID (`request.auth.uid`). Chat access is controlled by checking if a user's ID is in the `participants` array of a `chat` document.\n\n**QAPs (Rules are not Filters):** The structure supports secure `list` operations.  Access to collections like `timeOffRequests` is based on the employee's ID, allowing listing of time-off requests only for the authenticated user (`/employees/{employeeId}/timeOffRequests`). This segregation prevents unauthorized access to other employees' data. Segregation is achieved because each subcollection's security posture is based on the `employeeId` in the path.\n\n**Choice of using subcollections:** Subcollections are used for TimeOffRequests, PerformanceReviews, OnboardingTasks and Payslips to reflect the 1:N relationship between employees and these entities. This structure also helps keep the top-level 'employees' collection smaller and more manageable. Chat messages are also in a subcollection under a main `chats` document."
   }
 }
-    

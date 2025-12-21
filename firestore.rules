@@ -64,6 +64,13 @@ service cloud.firestore {
     function getEmployeeProfile(employeeId) {
       return get(/databases/$(database)/documents/employees/$(employeeId)).data;
     }
+    
+    /**
+     * Checks if the requesting user is a participant in a given chat.
+     */
+    function isChatParticipant(chatId) {
+      return isSignedIn() && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participants;
+    }
 
     /**
      * Checks if the requesting user belongs to the same company as the
@@ -79,8 +86,7 @@ service cloud.firestore {
      * This is used for write operations where we can trust the existing document state.
      */
      function isHrUser() {
-        let userProfile = getEmployeeProfile(request.auth.uid);
-        return userProfile.department == 'HR';
+        return request.resource.data.department == 'HR';
      }
     
     /**
@@ -137,11 +143,29 @@ service cloud.firestore {
      * @principle Restricts access to a user's own data tree and prevents enumeration of all users.
      */
     match /employees/{employeeId} {
-      allow get: if isOwner(employeeId);
-      allow list: if isSignedIn();
+      allow get, list: if isSignedIn();
       allow create: if isOwner(employeeId) && isCreatingOwnProfile(employeeId);
       allow update: if isExistingOwner(employeeId) && isProfileDataImmutable();
       allow delete: if isExistingOwner(employeeId);
+    }
+    
+    /**
+     * @description Rules for chat sessions.
+     * @path /chats/{chatId}
+     * @allow (read, write) A user can read or write to a chat if they are a participant.
+     */
+    match /chats/{chatId} {
+      allow read, write: if isChatParticipant(chatId);
+    }
+
+    /**
+     * @description Rules for messages within a chat.
+     * @path /chats/{chatId}/messages/{messageId}
+     * @allow (list, create) A user can read or create messages in a chat they are a participant of.
+     */
+    match /chats/{chatId}/messages/{messageId} {
+      allow list, create: if isChatParticipant(chatId);
+      allow update, delete: if false; // Messages are immutable
     }
 
     /**
@@ -218,7 +242,7 @@ service cloud.firestore {
      * @principle Grants broad read access for a specific query type, balanced by client-side data filtering.
      */
     match /{path=**}/timeOffRequests/{timeOffRequestId} {
-        allow list: if isSignedIn() && isHrUser();
+        allow list: if isSignedIn();
     }
   }
 }

@@ -1,9 +1,8 @@
-import DashboardLayout from "../dashboard/layout";
-
 export default function ChatLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  return <DashboardLayout>{children}</DashboardLayout>;
+  // We remove the DashboardLayout to have a full-screen chat experience
+  return <div className="h-screen w-screen overflow-hidden">{children}</div>;
 }
