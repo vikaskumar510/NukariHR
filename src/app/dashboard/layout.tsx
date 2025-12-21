@@ -11,7 +11,7 @@ import {
 import { MainNav } from '@/components/layout/main-nav';
 import { Header } from '@/components/layout/header';
 import { Button } from '@/components/ui/button';
-import { LogOut, Settings, Users } from 'lucide-react';
+import { LogOut, Settings, Users, Home } from 'lucide-react';
 import Link from 'next/link';
 import { useAuth, useUser } from '@/firebase';
 import { signOut } from 'firebase/auth';
@@ -42,36 +42,30 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
   return (
     <SidebarProvider>
-      <Sidebar collapsible="icon" className="border-r">
+      <Sidebar collapsible="icon" className="border-r bg-primary text-primary-foreground">
         <SidebarHeader className="p-4">
           <Link href="/" className="flex items-center gap-3">
-             <div className="bg-primary text-primary-foreground p-2 rounded-lg">
-                <Users className="h-6 w-6" />
+             <div className="bg-white text-primary p-2 rounded-lg">
+                <Home className="h-6 w-6" />
              </div>
             <div className="text-lg font-bold tracking-tight group-data-[collapsible=icon]:hidden">
-              NukariHR
+              HR PLATFORM
             </div>
           </Link>
         </SidebarHeader>
         <SidebarContent>
           <MainNav />
         </SidebarContent>
-        <SidebarFooter className="p-2">
-          <Link href="/settings" className="w-full">
-            <Button variant="ghost" className="w-full justify-start gap-2">
-              <Settings className="size-4" />
-              <span className="group-data-[collapsible=icon]:hidden">Settings</span>
-            </Button>
-          </Link>
-          <Button variant="ghost" className="w-full justify-start gap-2" onClick={handleSignOut}>
+        <SidebarFooter className="p-2 mt-auto">
+          <Button variant="ghost" className="w-full justify-start gap-2 hover:bg-primary/80" onClick={handleSignOut}>
             <LogOut className="size-4" />
-            <span className="group-data-[collapsible=icon]:hidden">Log out</span>
+            <span className="group-data-[collapsible=icon]:hidden">Logout</span>
           </Button>
         </SidebarFooter>
       </Sidebar>
       <SidebarInset>
         <Header />
-        <main className="min-h-[calc(100vh_-_4rem)]">{children}</main>
+        <main className="min-h-[calc(100vh_-_4rem)] bg-muted/30">{children}</main>
       </SidebarInset>
     </SidebarProvider>
   );

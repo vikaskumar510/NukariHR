@@ -4,17 +4,17 @@
 
 @layer base {
   :root {
-    --background: 210 100% 97%;
+    --background: 210 20% 98%;
     --foreground: 224 76% 28%;
-    --card: 210 100% 98%;
-    --card-foreground: 224 76% 28%;
+    --card: 210 100% 100%;
+    --card-foreground: 224 76% 20%;
     --popover: 210 100% 100%;
     --popover-foreground: 224 76% 28%;
     --primary: 221 83% 53%;
     --primary-foreground: 210 40% 98%;
     --secondary: 210 40% 92%;
     --secondary-foreground: 222.2 84% 4.9%;
-    --muted: 210 40% 92%;
+    --muted: 210 40% 96.1%;
     --muted-foreground: 215 20.2% 65.1%;
     --accent: 210 40% 94%;
     --accent-foreground: 222.2 84% 4.9%;
@@ -23,7 +23,7 @@
     --border: 214.3 31.8% 91.4%;
     --input: 214.3 31.8% 91.4%;
     --ring: 221 83% 53%;
-    --radius: 0.5rem;
+    --radius: 0.8rem;
 
     --chart-1: 221 83% 53%;
     --chart-2: 162 76% 42%;
@@ -31,13 +31,13 @@
     --chart-4: 290 70% 50%;
     --chart-5: 340 70% 50%;
     
-    --sidebar-background: 222.2 84% 4.9%;
-    --sidebar-foreground: 210 40% 98%;
+    --sidebar-background: hsl(var(--primary));
+    --sidebar-foreground: hsl(var(--primary-foreground));
     --sidebar-primary: 217 91% 60%;
     --sidebar-primary-foreground: 222.2 47.4% 11.2%;
-    --sidebar-accent: 217.2 32.6% 17.5%;
-    --sidebar-accent-foreground: 210 40% 98%;
-    --sidebar-border: 217.2 32.6% 17.5%;
+    --sidebar-accent: hsl(var(--primary) / 0.9);
+    --sidebar-accent-foreground: hsl(var(--primary-foreground));
+    --sidebar-border: hsl(var(--primary));
     --sidebar-ring: 217 91% 60%;
   }
 
@@ -68,13 +68,13 @@
     --chart-4: 290 70% 50%;
     --chart-5: 340 70% 50%;
 
-    --sidebar-background: 222.2 84% 4.9%;
-    --sidebar-foreground: 210 40% 98%;
+    --sidebar-background: hsl(var(--primary));
+    --sidebar-foreground: hsl(var(--primary-foreground));
     --sidebar-primary: 217 91% 60%;
     --sidebar-primary-foreground: 222.2 47.4% 11.2%;
-    --sidebar-accent: 217.2 32.6% 17.5%;
-    --sidebar-accent-foreground: 210 40% 98%;
-    --sidebar-border: 217.2 32.6% 17.5%;
+    --sidebar-accent: hsl(var(--primary) / 0.9);
+    --sidebar-accent-foreground: hsl(var(--primary-foreground));
+    --sidebar-border: hsl(var(--primary));
     --sidebar-ring: 217 91% 60%;
   }
 }
@@ -85,5 +85,25 @@
   }
   body {
     @apply bg-background text-foreground;
+  }
+  
+  [data-sidebar=menu-button][data-active=true] {
+    @apply bg-white text-primary;
+  }
+  
+  .dark [data-sidebar=menu-button][data-active=true] {
+     @apply bg-white/10 text-white;
+  }
+  
+  [data-sidebar=menu-button]:hover {
+    @apply bg-white/80 text-primary;
+  }
+
+  .dark [data-sidebar=menu-button]:hover {
+    @apply bg-white/10 text-white;
+  }
+
+  [data-sidebar=sidebar] {
+    @apply border-r-0;
   }
 }

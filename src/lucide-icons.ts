@@ -44,4 +44,9 @@ export {
   ChevronDown,
   ChevronRight,
   Edit,
+  Home,
+  Calendar,
+  Wallet,
+  UserCog,
+  Briefcase,
 } from 'lucide-react';
