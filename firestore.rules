@@ -67,7 +67,7 @@ service cloud.firestore {
 
     /**
      * Checks if the requesting user belongs to the same company as the
-     * companyId specified in the path.
+     * companyId specified in the path. It reads the user's own profile.
      */
      function isSameCompany(companyId) {
        let userProfile = getEmployeeProfile(request.auth.uid);
@@ -75,7 +75,8 @@ service cloud.firestore {
      }
 
     /**
-     * Checks if the requesting user has the 'HR' role within their company.
+     * Checks if the incoming request data for an update identifies the user as an HR user.
+     * This is used for write operations where we can trust the existing document state.
      */
      function isHrUser() {
         let userProfile = getEmployeeProfile(request.auth.uid);
@@ -122,7 +123,7 @@ service cloud.firestore {
      */
     match /companies/{companyId} {
       allow get, list: if isSignedIn() && isSameCompany(companyId);
-      allow update: if isSignedIn() && isSameCompany(companyId) && isHrUser();
+      allow update: if isSignedIn() && isHrUser();
       allow create, delete: if false;
     }
 
@@ -217,9 +218,7 @@ service cloud.firestore {
      * @principle Grants broad read access for a specific query type, balanced by client-side data filtering.
      */
     match /{path=**}/timeOffRequests/{timeOffRequestId} {
-        allow list: if isSignedIn();
+        allow list: if isSignedIn() && isHrUser();
     }
   }
 }
-
-    
