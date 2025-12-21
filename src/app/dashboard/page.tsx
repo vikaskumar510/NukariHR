@@ -20,6 +20,8 @@ import {
   CalendarClock,
   TrendingUp,
   ClipboardList,
+  FileDown,
+  Bell,
 } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
@@ -28,6 +30,33 @@ import { Button } from '@/components/ui/button';
 import { useUser, useCollection, useFirestore, useMemoFirebase } from '@/firebase';
 import { useMemo, useState, useEffect } from 'react';
 import { collection, query, where, getDocs, Query } from 'firebase/firestore';
+import {
+  ChartContainer,
+  ChartTooltip,
+  ChartTooltipContent,
+  ChartConfig,
+} from '@/components/ui/chart';
+import { Bar, BarChart, CartesianGrid, XAxis, Pie, PieChart, Cell } from 'recharts';
+
+const chartConfig = {
+  employees: {
+    label: 'Employees',
+  },
+  engineering: { label: 'Engineering', color: 'hsl(var(--chart-1))' },
+  sales: { label: 'Sales', color: 'hsl(var(--chart-2))' },
+  marketing: { label: 'Marketing', color: 'hsl(var(--chart-3))' },
+  hr: { label: 'HR', color: 'hsl(var(--chart-4))' },
+  design: { label: 'Design', color: 'hsl(var(--chart-5))' },
+  finance: { label: 'Finance', color: 'hsl(var(--chart-1))' },
+} satisfies ChartConfig;
+
+const COLORS = [
+    'hsl(var(--chart-1))',
+    'hsl(var(--chart-2))',
+    'hsl(var(--chart-3))',
+    'hsl(var(--chart-4))',
+    'hsl(var(--chart-5))',
+];
 
 export default function Dashboard() {
   const { user } = useUser();
@@ -83,6 +112,38 @@ export default function Dashboard() {
     fetchPendingRequests();
   }, [firestore, currentUser, employees, userRole]);
 
+  const departmentDistribution = useMemo(() => {
+    if (!employees) return [];
+    const counts = employees.reduce((acc, emp) => {
+        const dep = emp.department || 'Unknown';
+        acc[dep] = (acc[dep] || 0) + 1;
+        return acc;
+    }, {} as Record<string, number>);
+
+    return Object.entries(counts).map(([name, value]) => ({ name, value }));
+  }, [employees]);
+  
+  const performanceData = [
+      { month: 'Jan', average: 4.2 },
+      { month: 'Feb', average: 4.5 },
+      { month: 'Mar', average: 4.3 },
+      { month: 'Apr', average: 4.6 },
+      { month: 'May', average: 4.8 },
+      { month: 'Jun', average: 4.7 },
+  ];
+
+  const reports = [
+    { name: 'Full Employee List', description: 'All active and inactive employee profiles.' },
+    { name: 'Monthly Leave Report', description: 'Summary of all approved leave for the last month.' },
+    { name: 'Performance Review Summary', description: 'Aggregated performance scores by department.' },
+    { name: 'New Hires Report', description: 'List of all employees hired in the last quarter.' }
+  ]
+  
+  const notifications = [
+      { title: 'New Leave Request', description: 'Liam Johnson has requested sick leave.', time: '5m ago' },
+      { title: 'Onboarding Complete', description: 'Sophia Nguyen has completed all onboarding tasks.', time: '1h ago'},
+      { title: 'Performance Review Due', description: 'Your performance review with your manager is scheduled for next week.', time: '3d ago'}
+  ]
 
   if (isLoadingEmployees || !currentUser) {
     return <div className="flex h-screen items-center justify-center">Loading Dashboard...</div>;
@@ -135,7 +196,7 @@ export default function Dashboard() {
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
             {overviewCards.map((card) => (
               <Link href={card.href} key={card.title}>
-                <Card>
+                <Card className="hover:bg-card/90 transition-colors">
                   <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                     <CardTitle className="text-sm font-medium">
                       {card.title}
@@ -232,6 +293,99 @@ export default function Dashboard() {
               </CardContent>
             </Card>
           </div>
+        </TabsContent>
+        <TabsContent value="analytics" className="space-y-4">
+            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-7">
+                 <Card className="col-span-4">
+                    <CardHeader>
+                        <CardTitle>Performance Trend</CardTitle>
+                        <CardDescription>Average performance rating over the last 6 months.</CardDescription>
+                    </CardHeader>
+                    <CardContent className="pl-2">
+                         <ChartContainer config={chartConfig} className="h-[250px] w-full">
+                            <BarChart data={performanceData}>
+                                <CartesianGrid vertical={false} />
+                                <XAxis dataKey="month" tickLine={false} tickMargin={10} axisLine={false} />
+                                <ChartTooltip content={<ChartTooltipContent />} />
+                                <Bar dataKey="average" fill="hsl(var(--primary))" radius={8} />
+                            </BarChart>
+                        </ChartContainer>
+                    </CardContent>
+                </Card>
+                 <Card className="col-span-3">
+                    <CardHeader>
+                        <CardTitle>Employee Distribution</CardTitle>
+                        <CardDescription>Headcount by department.</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                         <ChartContainer config={chartConfig} className="h-[250px] w-full">
+                            <PieChart>
+                                <ChartTooltip content={<ChartTooltipContent hideLabel />} />
+                                <Pie data={departmentDistribution} dataKey="value" nameKey="name" innerRadius={50} strokeWidth={5}>
+                                     {departmentDistribution.map((entry, index) => (
+                                        <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                                    ))}
+                                </Pie>
+                            </PieChart>
+                        </ChartContainer>
+                    </CardContent>
+                </Card>
+            </div>
+        </TabsContent>
+        <TabsContent value="reports" className="space-y-4">
+            <Card>
+                <CardHeader>
+                    <CardTitle>Report Center</CardTitle>
+                    <CardDescription>Generate and download company reports.</CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <Table>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead>Report Name</TableHead>
+                                <TableHead>Description</TableHead>
+                                <TableHead className="text-right">Action</TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {reports.map((report) => (
+                                <TableRow key={report.name}>
+                                    <TableCell className="font-medium">{report.name}</TableCell>
+                                    <TableCell className="text-muted-foreground">{report.description}</TableCell>
+                                    <TableCell className="text-right">
+                                        <Button variant="outline" size="sm">
+                                            <FileDown className="mr-2 h-4 w-4" />
+                                            Download
+                                        </Button>
+                                    </TableCell>
+                                </TableRow>
+                            ))}
+                        </TableBody>
+                    </Table>
+                </CardContent>
+            </Card>
+        </TabsContent>
+        <TabsContent value="notifications" className="space-y-4">
+             <Card>
+                <CardHeader>
+                    <CardTitle>Recent Notifications</CardTitle>
+                    <CardDescription>Your latest alerts and updates.</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                   {notifications.map((notification, index) => (
+                       <div key={index} className="flex items-start gap-4 p-4 border rounded-lg">
+                           <div className="bg-primary/10 text-primary p-3 rounded-full">
+                                <Bell className="h-5 w-5"/>
+                           </div>
+                           <div className="flex-1">
+                                <p className="font-medium">{notification.title}</p>
+                                <p className="text-sm text-muted-foreground">{notification.description}</p>
+                           </div>
+                           <p className="text-xs text-muted-foreground">{notification.time}</p>
+                       </div>
+                   ))}
+                </CardContent>
+            </Card>
         </TabsContent>
       </Tabs>
     </div>
