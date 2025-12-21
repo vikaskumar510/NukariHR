@@ -6,213 +6,234 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
   Users,
-  CalendarPlus,
-  ClipboardList,
+  CalendarClock,
   TrendingUp,
-  User,
-  CheckCircle,
-  ChevronRight,
-  Settings,
-  Calendar,
-  FileText,
-  UserCog,
-  MessageSquare,
-  Briefcase,
-  Wallet,
+  ClipboardList,
 } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import Link from 'next/link';
-import { Progress } from '@/components/ui/progress';
+import { Button } from '@/components/ui/button';
 import { useUser, useCollection, useFirestore, useMemoFirebase } from '@/firebase';
 import { useMemo, useState, useEffect } from 'react';
 import { collection, query, where, getDocs, Query } from 'firebase/firestore';
-import { Input } from '@/components/ui/input';
 
 export default function Dashboard() {
   const { user } = useUser();
   const firestore = useFirestore();
+  const [pendingRequestsCount, setPendingRequestsCount] = useState(0);
 
   const employeesQuery = useMemoFirebase(() => {
     if (!firestore) return null;
     return collection(firestore, 'employees');
   }, [firestore]);
+
   const { data: employees, isLoading: isLoadingEmployees } = useCollection(employeesQuery);
 
-  const { currentUser } = useMemo(() => {
-    if (!user || !employees) return { currentUser: null };
+  const { currentUser, userRole } = useMemo(() => {
+    if (!user || !employees) return { currentUser: null, userRole: 'employee' };
 
     const employee = employees.find((e: any) => e.email === user.email);
-    if (!employee) return { currentUser: null };
+    if (!employee) return { currentUser: null, userRole: 'employee' };
     
-    return { currentUser: employee };
+    let role = 'employee';
+    if (employee.department === 'HR') role = 'hr';
+    else if (employee.title.includes('Manager') || employee.title.includes('Director')) role = 'manager';
+    
+    return { currentUser: employee, userRole: role };
   }, [user, employees]);
+
+  useEffect(() => {
+    if (!firestore || !currentUser || !employees || (userRole !== 'hr' && userRole !== 'manager')) {
+      setPendingRequestsCount(0);
+      return;
+    }
+
+    const fetchPendingRequests = async () => {
+      const relevantEmployees =
+        userRole === 'hr'
+          ? employees
+          : employees.filter((e: any) => e.department === currentUser.department);
+
+      let totalPending = 0;
+      for (const emp of relevantEmployees) {
+        const requestsRef = collection(firestore, 'employees', emp.id, 'timeOffRequests');
+        const q = query(requestsRef, where('status', '==', 'Pending'));
+        try {
+          const querySnapshot = await getDocs(q);
+          totalPending += querySnapshot.size;
+        } catch (error) {
+          console.error(`Failed to fetch pending requests for employee ${emp.id}:`, error);
+        }
+      }
+      setPendingRequestsCount(totalPending);
+    };
+
+    fetchPendingRequests();
+  }, [firestore, currentUser, employees, userRole]);
 
 
   if (isLoadingEmployees || !currentUser) {
     return <div className="flex h-screen items-center justify-center">Loading Dashboard...</div>;
   }
 
-  const quickActions = [
+  const overviewCards = [
     {
-      title: 'Apply Leave',
-      subtitle: 'Request time off',
-      icon: Calendar,
-      color: 'bg-green-100 dark:bg-green-900/30',
-      iconColor: 'text-green-600 dark:text-green-400',
+      title: 'Total Employees',
+      value: employees?.length || 0,
+      icon: Users,
+      change: '+2 this month',
+      href: '/employees',
+    },
+    {
+      title: 'Pending Leave',
+      value: pendingRequestsCount,
+      icon: CalendarClock,
+      change: '+5% from last month',
       href: '/time-off',
     },
     {
-      title: 'View Payslips',
-      subtitle: 'Download documents',
-      icon: Wallet,
-      color: 'bg-blue-100 dark:bg-blue-900/30',
-      iconColor: 'text-blue-600 dark:text-blue-400',
-      href: '/payslips',
+      title: 'High Performers',
+      value: '12',
+      icon: TrendingUp,
+      change: 'Top 10%',
+      href: '/performance',
     },
     {
-      title: 'Update Details',
-      subtitle: 'Personal Information',
-      icon: UserCog,
-      color: 'bg-pink-100 dark:bg-pink-900/30',
-      iconColor: 'text-pink-600 dark:text-pink-400',
-      href: '/profile',
-    },
-     {
-      title: 'Ask HR',
-      subtitle: 'AI chatbot assistance',
-      icon: MessageSquare,
-      color: 'bg-orange-100 dark:bg-orange-900/30',
-      iconColor: 'text-orange-600 dark:text-orange-400',
-      href: '/chat',
+      title: 'Onboarding Tasks',
+      value: '8',
+      icon: ClipboardList,
+      change: '3 overdue',
+      href: '/onboarding',
     },
   ];
 
   return (
-    <div className="flex-1 space-y-6 p-4 md:p-8 pt-6">
-      <div className="space-y-1">
-        <h2 className="text-3xl font-bold tracking-tight">My Dashboard</h2>
-        <p className="text-muted-foreground">
-          Welcome back, {currentUser?.name || 'User'}
-        </p>
+    <div className="flex-1 space-y-4 p-4 md:p-8 pt-6">
+      <div className="flex items-center justify-between space-y-2">
+        <h2 className="text-3xl font-bold tracking-tight">Dashboard</h2>
       </div>
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Left Column */}
-        <div className="lg:col-span-1 space-y-6">
-            <Card>
-                <CardContent className="pt-6 flex flex-col items-center text-center">
-                    <Avatar className="h-28 w-28 mb-4 border-4 border-primary/20">
-                        <AvatarImage src={currentUser.avatarUrl} alt={currentUser.name} data-ai-hint="person face" />
-                        <AvatarFallback>{currentUser.name?.charAt(0)}</AvatarFallback>
-                    </Avatar>
-                    <h3 className="text-2xl font-bold">{currentUser.name}</h3>
-                    <p className="text-muted-foreground">{currentUser.title}</p>
-                    <p className="text-muted-foreground text-sm">{currentUser.department} Department</p>
-                </CardContent>
-                <CardContent className="space-y-4 text-sm">
-                    <div className='flex justify-between'>
-                        <span className='text-muted-foreground'>Employee ID</span>
-                        <span className='font-medium'>{currentUser.id.substring(0, 7).toUpperCase()}</span>
-                    </div>
-                     <div className='flex justify-between'>
-                        <span className='text-muted-foreground'>Email</span>
-                        <span className='font-medium'>{currentUser.email}</span>
-                    </div>
-                     <div className='flex justify-between'>
-                        <span className='text-muted-foreground'>Manager</span>
-                        <span className='font-medium'>Amit Patel</span>
-                    </div>
-                     <div className='flex justify-between'>
-                        <span className='text-muted-foreground'>Join Date</span>
-                        <span className='font-medium'>01 Apr 2022</span>
-                    </div>
-                </CardContent>
-                 <CardContent>
-                     <Link href="/profile" className='w-full'>
-                        <Button variant="outline" className="w-full">
-                            <Settings className="mr-2 h-4 w-4" /> Update Profile
-                        </Button>
-                     </Link>
-                </CardContent>
-            </Card>
-
-            <Card>
-                <CardHeader>
-                    <CardTitle>Quick Stats</CardTitle>
-                </CardHeader>
-                 <CardContent className="space-y-4">
-                    <div className='flex justify-between items-center p-3 bg-green-50 dark:bg-green-900/20 rounded-lg'>
-                        <div className='flex items-center gap-3'>
-                            <div className='p-2 bg-green-100 dark:bg-green-800/50 rounded-md'>
-                                <Calendar className='h-5 w-5 text-green-600 dark:text-green-400' />
-                            </div>
-                            <span className='font-medium'>Leave Balance</span>
+      <Tabs defaultValue="overview" className="space-y-4">
+        <TabsList>
+          <TabsTrigger value="overview">Overview</TabsTrigger>
+          <TabsTrigger value="analytics">Analytics</TabsTrigger>
+          <TabsTrigger value="reports">Reports</TabsTrigger>
+          <TabsTrigger value="notifications">Notifications</TabsTrigger>
+        </TabsList>
+        <TabsContent value="overview" className="space-y-4">
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+            {overviewCards.map((card) => (
+              <Link href={card.href} key={card.title}>
+                <Card>
+                  <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                    <CardTitle className="text-sm font-medium">
+                      {card.title}
+                    </CardTitle>
+                    <card.icon className="h-4 w-4 text-muted-foreground" />
+                  </CardHeader>
+                  <CardContent>
+                    <div className="text-2xl font-bold">{card.value}</div>
+                    <p className="text-xs text-muted-foreground">
+                      {card.change}
+                    </p>
+                  </CardContent>
+                </Card>
+              </Link>
+            ))}
+          </div>
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-7">
+            <Card className="col-span-4">
+              <CardHeader>
+                <CardTitle>Recent Activity</CardTitle>
+                <CardDescription>
+                  You have 5 new leave requests to review.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Employee</TableHead>
+                      <TableHead>Type</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead>Date</TableHead>
+                      <TableHead className="text-right">Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    <TableRow>
+                      <TableCell>
+                        <div className="font-medium">Liam Johnson</div>
+                        <div className="hidden text-sm text-muted-foreground md:inline">
+                          liam@example.com
                         </div>
-                        <span className='font-bold text-lg'>18 days</span>
-                    </div>
-                     <div className='flex justify-between items-center p-3 bg-indigo-50 dark:bg-indigo-900/20 rounded-lg'>
-                        <div className='flex items-center gap-3'>
-                            <div className='p-2 bg-indigo-100 dark:bg-indigo-800/50 rounded-md'>
-                                <Briefcase className='h-5 w-5 text-indigo-600 dark:text-indigo-400' />
-                            </div>
-                            <span className='font-medium'>Projects</span>
-                        </div>
-                        <span className='font-bold text-lg'>5 Active</span>
-                    </div>
-                 </CardContent>
-            </Card>
-
-        </div>
-        
-        {/* Right Column */}
-        <div className="lg:col-span-2 space-y-6">
-            <Card>
-                <CardHeader>
-                    <CardTitle>Quick Actions</CardTitle>
-                </CardHeader>
-                <CardContent className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    {quickActions.map((action) => (
-                        <Link href={action.href} key={action.title}>
-                            <div className={`p-4 rounded-lg flex items-start gap-4 transition-transform hover:scale-105 ${action.color}`}>
-                                <div className={`p-2 rounded-lg bg-white dark:bg-background`}>
-                                    <action.icon className={`h-6 w-6 ${action.iconColor}`} />
-                                </div>
-                                <div>
-                                    <p className="font-semibold">{action.title}</p>
-                                    <p className="text-sm text-muted-foreground">{action.subtitle}</p>
-                                </div>
-                            </div>
-                        </Link>
-                    ))}
-                </CardContent>
-            </Card>
-
-             <Card>
-                <CardHeader>
-                    <CardTitle>Ask HR - AI Assistant</CardTitle>
-                    <CardDescription>Get instant answers to your HR queries</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                    <div className='flex flex-wrap gap-2'>
-                        <Button variant="outline" size="sm">Leave policy</Button>
-                        <Button variant="outline" size="sm">Benefits info</Button>
-                        <Button variant="outline" size="sm">Payroll queries</Button>
-                        <Button variant="outline" size="sm">IT support</Button>
-                    </div>
-                    <div className='relative'>
-                        <Input placeholder="Type your question here..." className="pr-10" />
-                        <Button size="icon" variant="ghost" className="absolute right-1 top-1/2 -translate-y-1/2 h-8 w-8">
-                            <ChevronRight className="h-5 w-5" />
+                      </TableCell>
+                      <TableCell>Sick Leave</TableCell>
+                      <TableCell>
+                        <Badge variant="secondary">Pending</Badge>
+                      </TableCell>
+                      <TableCell>2023-06-23</TableCell>
+                      <TableCell className="text-right">
+                        <Button variant="outline" size="sm">
+                          Review
                         </Button>
+                      </TableCell>
+                    </TableRow>
+                  </TableBody>
+                </Table>
+              </CardContent>
+            </Card>
+            <Card className="col-span-3">
+              <CardHeader>
+                <CardTitle>Team Members</CardTitle>
+                <CardDescription>
+                  Recently active members of your team.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-8">
+                  {employees?.slice(0, 5).map((employee: any) => (
+                    <div className="flex items-center" key={employee.id}>
+                      <Avatar className="h-9 w-9">
+                        <AvatarImage
+                          src={employee.avatarUrl}
+                          alt="Avatar"
+                          data-ai-hint="person face"
+                        />
+                        <AvatarFallback>
+                          {employee.name.charAt(0)}
+                        </AvatarFallback>
+                      </Avatar>
+                      <div className="ml-4 space-y-1">
+                        <p className="text-sm font-medium leading-none">
+                          {employee.name}
+                        </p>
+                        <p className="text-sm text-muted-foreground">
+                          {employee.email}
+                        </p>
+                      </div>
+                      <div className="ml-auto font-medium">
+                        <Badge variant="outline">{employee.department}</Badge>
+                      </div>
                     </div>
-                </CardContent>
-             </Card>
-        </div>
-
-      </div>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }
