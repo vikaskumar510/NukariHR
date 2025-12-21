@@ -73,6 +73,13 @@ service cloud.firestore {
     }
 
     /**
+     * Checks if the requesting user is creating a chat they are a member of.
+     */
+    function isCreatingOwnChat() {
+      return isSignedIn() && request.auth.uid in request.resource.data.participants;
+    }
+
+    /**
      * Checks if the requesting user belongs to the same company as the
      * companyId specified in the path. It reads the user's own profile.
      */
@@ -86,7 +93,7 @@ service cloud.firestore {
      * This is used for write operations where we can trust the existing document state.
      */
      function isHrUser() {
-        return request.resource.data.department == 'HR';
+        return get(/databases/$(database)/documents/employees/$(request.auth.uid)).data.department == 'HR';
      }
     
     /**
@@ -152,10 +159,13 @@ service cloud.firestore {
     /**
      * @description Rules for chat sessions.
      * @path /chats/{chatId}
-     * @allow (read, write) A user can read or write to a chat if they are a participant.
+     * @allow (read, update) A user can read or write to a chat if they are a participant.
+     * @allow (create) A user can create a chat if their own UID is in the new participants list.
      */
     match /chats/{chatId} {
-      allow read, write: if isChatParticipant(chatId);
+      allow read, update: if isChatParticipant(chatId);
+      allow create: if isCreatingOwnChat();
+      allow delete: if false;
     }
 
     /**
