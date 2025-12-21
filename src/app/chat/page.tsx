@@ -10,7 +10,7 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Send, Search, Hash } from 'lucide-react';
+import { Send, Search, Hash, MessageSquare } from 'lucide-react';
 import { useState, useRef, useMemo, useEffect } from 'react';
 import { cn } from '@/lib/utils';
 import {
