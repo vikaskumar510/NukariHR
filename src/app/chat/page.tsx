@@ -10,8 +10,9 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Send, Search, Hash, MessageSquare } from 'lucide-react';
+import { Send, Search, Hash, MessageSquare, ArrowLeft } from 'lucide-react';
 import { useState, useRef, useMemo, useEffect } from 'react';
+import Link from 'next/link';
 import { cn } from '@/lib/utils';
 import {
   useUser,
@@ -148,11 +149,19 @@ export default function ChatPage() {
   }
 
   return (
-    <div className="flex h-[calc(100vh_-_4rem)]">
+    <div className="flex h-screen bg-background">
       <aside className="w-80 border-r bg-background flex flex-col">
-        <div className="p-4 border-b">
-          <h2 className="text-xl font-bold">Direct Messages</h2>
-          <div className="relative mt-4">
+        <div className="p-4 border-b space-y-4">
+           <div className="flex items-center justify-between">
+             <h2 className="text-xl font-bold">Direct Messages</h2>
+                <Link href="/dashboard">
+                    <Button variant="ghost" size="sm">
+                        <ArrowLeft className="mr-2 h-4 w-4" />
+                        Back
+                    </Button>
+                </Link>
+            </div>
+          <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
               placeholder="Search members..."
