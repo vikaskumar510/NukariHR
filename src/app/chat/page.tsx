@@ -86,9 +86,9 @@ export default function ChatPage() {
   const { data: userChats, isLoading: isLoadingChats } = useCollection(chatsQuery);
 
   const sidebarList = useMemo(() => {
-    if (!userChats || !allEmployees || !currentUser) return [];
+    if (!allEmployees || !currentUser) return [];
 
-    const chatItems = userChats.map((chat: any) => {
+    const chatItems = (userChats || []).map((chat: any) => {
         const partnerId = chat.participants.find((p: string) => p !== currentUser.id);
         const partner = allEmployees.find((e: any) => e.id === partnerId);
         return {
@@ -97,7 +97,7 @@ export default function ChatPage() {
             lastMessage: chat.lastMessage,
             timestamp: chat.timestamp,
         }
-    }).filter(item => item.partner); // Ensure partner exists
+    }).filter(item => item.partner);
 
     if (!searchTerm) {
         return chatItems;
@@ -245,7 +245,7 @@ export default function ChatPage() {
           {isLoadingChats && !searchTerm && <div className="p-4 text-sm text-muted-foreground">Loading chats...</div>}
           <ul className="space-y-1 p-2">
             {sidebarList.map((item: any) => (
-              <li key={item.id}>
+              <li key={item.partner.id}>
                 <Button
                   variant={activeChatId === (item.isNewContact ? [currentUser?.id, item.partner.id].sort().join('_') : item.id) ? 'secondary' : 'ghost'}
                   className="w-full justify-start gap-3 h-auto py-3"
@@ -263,7 +263,7 @@ export default function ChatPage() {
                   <div className="text-left w-full overflow-hidden">
                     <div className="font-semibold">{item.partner.name}</div>
                     <p className="text-xs text-muted-foreground truncate">
-                      {item.isNewContact ? item.partner.title : item.lastMessage || item.partner.title}
+                      {item.isNewContact ? item.partner.title : item.lastMessage || 'Start a conversation'}
                     </p>
                   </div>
                 </Button>
