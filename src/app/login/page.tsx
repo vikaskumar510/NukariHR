@@ -48,13 +48,18 @@ const seedDemoData = async (firestore: any, userId: string) => {
 
     if (userDocSnap.exists() && !userDocSnap.data()?.demoDataSeeded) {
         const batch = writeBatch(firestore);
+        const userData = userDocSnap.data();
 
-        // 1. Seed last month's attendance
+        // 1. Seed last month's attendance based on role
         const lastMonth = subMonths(new Date(), 1);
         const year = getYear(lastMonth);
         const month = getMonth(lastMonth);
         const daysInMonth = getDaysInMonth(lastMonth);
         const attendanceRef = collection(firestore, 'employees', userId, 'attendance');
+        
+        let presentLikelihood = 0.9; // Default
+        if (userData.department === 'Sales') presentLikelihood = 0.85; // More travel
+        if (userData.department === 'HR') presentLikelihood = 0.95;
 
         for (let day = 1; day <= daysInMonth; day++) {
             const date = new Date(year, month, day);
@@ -62,7 +67,7 @@ const seedDemoData = async (firestore: any, userId: string) => {
 
             if (dayOfWeek === 0 || dayOfWeek === 6) continue; // Skip weekends
 
-            const attendanceStatus = Math.random() < 0.9 ? 'Present' : (Math.random() < 0.5 ? 'Half-day' : 'Absent');
+            const attendanceStatus = Math.random() < presentLikelihood ? 'Present' : (Math.random() < 0.5 ? 'Half-day' : 'Absent');
             const newRecordRef = doc(attendanceRef);
             batch.set(newRecordRef, {
                 date: format(date, 'yyyy-MM-dd'),
@@ -71,10 +76,18 @@ const seedDemoData = async (firestore: any, userId: string) => {
             });
         }
         
-        // 2. Seed a payslip for last month
+        // 2. Seed a payslip for last month based on role
         const payslipRef = doc(collection(firestore, 'employees', userId, 'payslips'));
-        const grossSalary = 70000 + Math.floor(Math.random() * 20000);
-        const deductions = grossSalary * 0.15;
+        let baseSalary = 50000;
+        switch(userData.title) {
+            case 'HR Manager': baseSalary = 90000; break;
+            case 'Frontend Developer': baseSalary = 75000; break;
+            case 'Accountant': baseSalary = 65000; break;
+            case 'Sales Development Rep': baseSalary = 55000; break;
+            case 'Account Executive': baseSalary = 60000; break;
+        }
+        const grossSalary = baseSalary + Math.floor(Math.random() * 10000);
+        const deductions = grossSalary * (0.15 + (Math.random() * 0.05));
         batch.set(payslipRef, {
             employeeId: userId,
             month: format(lastMonth, 'MMMM'),
@@ -85,7 +98,7 @@ const seedDemoData = async (firestore: any, userId: string) => {
             fileUrl: '#',
         });
 
-        // 3. Seed completed onboarding tasks
+        // 3. Seed completed onboarding tasks (generic for all)
         const onboardingTasksRef = collection(firestore, 'employees', userId, 'onboardingTasks');
         const tasks = [
             'Complete HR paperwork (W-4, I-9)',
@@ -103,11 +116,19 @@ const seedDemoData = async (firestore: any, userId: string) => {
             });
         });
         
-        // 4. Update performance score and reviews
+        // 4. Update performance score and reviews based on name
+        let perfScore = 4.2;
+        switch(userData.name) {
+            case 'Vikas Kumar': perfScore = 4.8; break;
+            case 'sushant katnoria': perfScore = 4.5; break;
+            case 'Ashish Singh': perfScore = 4.3; break;
+            case 'Vinay Motla': perfScore = 3.9; break;
+            case 'kartik yadav': perfScore = 4.6; break;
+        }
         const lastReviewDate = format(subMonths(new Date(), 2), 'yyyy-MM-dd');
         const nextReviewDate = format(subMonths(new Date(), -4), 'yyyy-MM-dd');
         batch.update(userDocRef, {
-            performanceScore: (3.5 + Math.random() * 1.4).toFixed(1),
+            performanceScore: perfScore.toFixed(1),
             lastReview: lastReviewDate,
             nextReview: nextReviewDate,
             onboardingStatus: 'Completed',
