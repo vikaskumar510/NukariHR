@@ -118,15 +118,14 @@ const seedDemoData = async (firestore: any, userId: string) => {
             });
         });
         
-        // 4. Update performance score and reviews based on name (case-insensitive)
-        let perfScore = 4.2;
-        const lowerCaseName = userData.name.toLowerCase();
-        switch(lowerCaseName) {
-            case 'vikas kumar': perfScore = 4.8; break;
-            case 'sushant katnoria': perfScore = 4.5; break;
-            case 'ashish singh': perfScore = 4.3; break;
-            case 'vinay motla': perfScore = 3.9; break;
-            case 'kartik yadav': perfScore = 4.6; break;
+        // 4. Update performance score and reviews based on user ID
+        let perfScore = 4.2; // default score
+        switch(userId) {
+            case 'YyNySyPDa9Q3NfC3Ih9aZeB2Bnl2': perfScore = 4.8; break; // Vikas Kumar
+            case 'govpdUh8tCNy3DGd9i5VUtgvLgC3': perfScore = 4.5; break; // sushant katnoria
+            case 'VFKhNnJS8yb5lld1KTOnfacfLYY2': perfScore = 4.3; break; // Ashish Singh
+            case 'bPxvmCgcVhQNL01EwqOprzV8IEu1': perfScore = 3.9; break; // Vinay Motla
+            case '8LAVCSDm7idqMygSJ2xwn4Fin0B3': perfScore = 4.6; break; // kartik yadav
         }
         const lastReviewDate = format(subMonths(new Date(), 2), 'yyyy-MM-dd');
         const nextReviewDate = format(subMonths(new Date(), -4), 'yyyy-MM-dd');
