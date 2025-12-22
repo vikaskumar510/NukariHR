@@ -28,7 +28,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { doc, setDoc } from 'firebase/firestore';
+import { doc, setDoc, getDoc, collection, addDoc, serverTimestamp, writeBatch } from 'firebase/firestore';
+import { getMonth, getYear, subMonths, format, getDaysInMonth, setDate } from 'date-fns';
 
 const departmentsAndRoles = {
   Engineering: ['Frontend Developer', 'Backend Developer', 'QA Engineer', 'DevOps Engineer'],
@@ -40,6 +41,82 @@ const departmentsAndRoles = {
 };
 
 type Department = keyof typeof departmentsAndRoles;
+
+const seedDemoData = async (firestore: any, userId: string) => {
+    const userDocRef = doc(firestore, 'employees', userId);
+    const userDocSnap = await getDoc(userDocRef);
+
+    if (userDocSnap.exists() && !userDocSnap.data()?.demoDataSeeded) {
+        const batch = writeBatch(firestore);
+
+        // 1. Seed last month's attendance
+        const lastMonth = subMonths(new Date(), 1);
+        const year = getYear(lastMonth);
+        const month = getMonth(lastMonth);
+        const daysInMonth = getDaysInMonth(lastMonth);
+        const attendanceRef = collection(firestore, 'employees', userId, 'attendance');
+
+        for (let day = 1; day <= daysInMonth; day++) {
+            const date = new Date(year, month, day);
+            const dayOfWeek = date.getDay();
+
+            if (dayOfWeek === 0 || dayOfWeek === 6) continue; // Skip weekends
+
+            const attendanceStatus = Math.random() < 0.9 ? 'Present' : (Math.random() < 0.5 ? 'Half-day' : 'Absent');
+            const newRecordRef = doc(attendanceRef);
+            batch.set(newRecordRef, {
+                date: format(date, 'yyyy-MM-dd'),
+                status: attendanceStatus,
+                employeeId: userId,
+            });
+        }
+        
+        // 2. Seed a payslip for last month
+        const payslipRef = doc(collection(firestore, 'employees', userId, 'payslips'));
+        const grossSalary = 70000 + Math.floor(Math.random() * 20000);
+        const deductions = grossSalary * 0.15;
+        batch.set(payslipRef, {
+            employeeId: userId,
+            month: format(lastMonth, 'MMMM'),
+            year: year,
+            grossSalary,
+            deductions,
+            netSalary: grossSalary - deductions,
+            fileUrl: '#',
+        });
+
+        // 3. Seed completed onboarding tasks
+        const onboardingTasksRef = collection(firestore, 'employees', userId, 'onboardingTasks');
+        const tasks = [
+            'Complete HR paperwork (W-4, I-9)',
+            'Review company handbook',
+            'Set up company email and accounts',
+            'Complete security training',
+            'Introduction to team members'
+        ];
+        tasks.forEach(taskTitle => {
+            const taskRef = doc(onboardingTasksRef);
+            batch.set(taskRef, {
+                title: taskTitle,
+                completed: true,
+                employeeId: userId,
+            });
+        });
+        
+        // 4. Update performance score and reviews
+        const lastReviewDate = format(subMonths(new Date(), 2), 'yyyy-MM-dd');
+        const nextReviewDate = format(subMonths(new Date(), -4), 'yyyy-MM-dd');
+        batch.update(userDocRef, {
+            performanceScore: (3.5 + Math.random() * 1.4).toFixed(1),
+            lastReview: lastReviewDate,
+            nextReview: nextReviewDate,
+            onboardingStatus: 'Completed',
+            demoDataSeeded: true // Mark as seeded
+        });
+
+        await batch.commit();
+    }
+};
 
 export default function LoginPage() {
   const [email, setEmail] = useState('');
@@ -68,13 +145,15 @@ export default function LoginPage() {
 
   const handlePasswordSignIn = async () => {
     setError(null);
-    if (!auth) return;
+    if (!auth || !firestore) return;
     if (!email || !password) {
         setError("Please enter your email and password.");
         return;
     }
     try {
-      await signInWithEmailAndPassword(auth, email, password);
+      const userCredential = await signInWithEmailAndPassword(auth, email, password);
+      // Seed data for existing users upon login
+      await seedDemoData(firestore, userCredential.user.uid);
       router.push('/dashboard');
     } catch (e: any) {
       setError(e.message);
@@ -111,11 +190,21 @@ export default function LoginPage() {
         nextReview: 'N/A',
         phone: '',
         avatarUrl: `https://picsum.photos/seed/${user.uid}/100/100`,
+        demoDataSeeded: false, // New users don't get demo data
       };
 
       await setDoc(doc(firestore, 'employees', user.uid), employeeData);
       
-      // The onAuthStateChanged listener will redirect to dashboard
+      const companyDocRef = doc(firestore, 'companies', companyId);
+      const companyDocSnap = await getDoc(companyDocRef);
+      if (!companyDocSnap.exists()) {
+        await setDoc(companyDocRef, {
+            id: companyId,
+            companyName: companyName,
+            importantContactIds: [],
+        });
+      }
+      
     } catch (e: any) {
       setError(e.message);
     }

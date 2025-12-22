@@ -15,6 +15,7 @@ export type Employee = {
   companyId: string;
   firstName?: string;
   lastName?: string;
+  demoDataSeeded?: boolean;
 };
 
 export type TimeOffRequest = {
