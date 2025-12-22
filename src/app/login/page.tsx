@@ -89,6 +89,7 @@ const seedDemoData = async (firestore: any, userId: string) => {
         const grossSalary = baseSalary + Math.floor(Math.random() * 10000);
         const deductions = grossSalary * (0.15 + (Math.random() * 0.05));
         batch.set(payslipRef, {
+            id: payslipRef.id,
             employeeId: userId,
             month: format(lastMonth, 'MMMM'),
             year: year,
@@ -110,25 +111,27 @@ const seedDemoData = async (firestore: any, userId: string) => {
         tasks.forEach(taskTitle => {
             const taskRef = doc(onboardingTasksRef);
             batch.set(taskRef, {
+                id: taskRef.id,
                 title: taskTitle,
                 completed: true,
                 employeeId: userId,
             });
         });
         
-        // 4. Update performance score and reviews based on name
+        // 4. Update performance score and reviews based on name (case-insensitive)
         let perfScore = 4.2;
-        switch(userData.name) {
-            case 'Vikas Kumar': perfScore = 4.8; break;
+        const lowerCaseName = userData.name.toLowerCase();
+        switch(lowerCaseName) {
+            case 'vikas kumar': perfScore = 4.8; break;
             case 'sushant katnoria': perfScore = 4.5; break;
-            case 'Ashish Singh': perfScore = 4.3; break;
-            case 'Vinay Motla': perfScore = 3.9; break;
+            case 'ashish singh': perfScore = 4.3; break;
+            case 'vinay motla': perfScore = 3.9; break;
             case 'kartik yadav': perfScore = 4.6; break;
         }
         const lastReviewDate = format(subMonths(new Date(), 2), 'yyyy-MM-dd');
         const nextReviewDate = format(subMonths(new Date(), -4), 'yyyy-MM-dd');
         batch.update(userDocRef, {
-            performanceScore: perfScore.toFixed(1),
+            performanceScore: perfScore,
             lastReview: lastReviewDate,
             nextReview: nextReviewDate,
             onboardingStatus: 'Completed',
